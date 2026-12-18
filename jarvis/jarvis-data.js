@@ -36,6 +36,7 @@ function listen() {
     unsubs.push(onSnapshot(doc(db, 'jarvisData', 'sales'), s => { const d = s.data(); if (d) H.onSales?.(parse(d.json) || {}, d.at); }, err));
   }
   unsubs.push(onSnapshot(doc(db, 'jarvisData', 'inquiries'), s => { const d = s.data(); if (d) H.onInquiries?.(parse(d.json) || {}, d.at); }, err));
+  unsubs.push(onSnapshot(doc(db, 'jarvisData', 'prices'), s => { const d = s.data(); if (d) H.onPrices?.(parse(d.json) || {}, d.at); }, err));
   unsubs.push(onSnapshot(doc(db, 'jarvisMembers', uid), s => {          // 사장님이 '매출 보기'를 바꾸거나 내보내면 바로 반영
     if (!s.exists()) { me = null; stopAll(); H.onNeedCode?.('removed'); return; }
     const n = s.data(); const changed = !!n.sales !== !!me.sales; me = n; H.onMe?.(me);

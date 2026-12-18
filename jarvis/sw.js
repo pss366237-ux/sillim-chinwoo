@@ -1,6 +1,6 @@
 // 코지윈 자비스 — 서비스 워커 (앱 껍데기만 저장. 매출·문의 자료는 늘 Firestore 에서 새로 받음, 저장 안 함)
 // 앱 파일을 고치면 VERSION 을 올려 주세요 → 휴대폰이 새 버전을 받습니다.
-const VERSION = 'jarvis-v1';
+const VERSION = 'jarvis-v3';  // v3: 말로 고치기(AI) 추가 (2026-12-18)
 const SHELL = ['./', './index.html', './jarvis-data.js', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
