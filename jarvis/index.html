@@ -240,9 +240,12 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 .sho .n{font-size:21px;font-weight:700;color:#fff;line-height:1.35}
 .sho .w{font-size:16px;color:var(--txt);line-height:1.5;overflow-wrap:anywhere}
 .sho .w small{font-size:14px;color:var(--txt2)}
-.sho .g{grid-row:1/3;grid-column:2;background:var(--amber);color:#1b1000;font-weight:700;font-size:16px;padding:12px 12px;white-space:nowrap}
+.sho{cursor:pointer}.sho .gs{grid-row:1/3;grid-column:2;display:flex;gap:8px}
+.sho .g,.dord .see .g{background:none;border:1px solid var(--amber);color:var(--amber);font-weight:700;font-size:16px;min-height:50px;padding:0 14px;white-space:nowrap}
+.sho .g.p,.dord .see .g.p{background:var(--amber);color:#1b1000;min-width:72px}
+@media (max-width:520px){.sho .n,.sho .w{grid-column:1/-1}.sho .gs{grid-row:auto;grid-column:1/-1;margin-top:8px}.sho .gs .g{flex:1}}
 .dord.tap,.op.tap{cursor:pointer}
-.dord .see{grid-column:1/-1;font-size:16px;color:var(--amber)}
+.dord .see{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}
 .sv{position:fixed;inset:0;z-index:60;background:#fff;color:#222;display:none;flex-direction:column}
 .sv.show{display:flex}
 .sv .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:#2b2f38;color:#fff}
@@ -536,7 +539,7 @@ function dayGroup(title, sub, rows){
   h += `<div class="szs">${Object.entries(sizes).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<span>${esc(k)}<b>${n}개</b></span>`).join(' · ')}</div><div class="rows">`;
   return h + rows.slice().reverse().map(r => { const x = r.state === '취소', ask = /요청|처리중/.test(r.status || ''), sid = sheetFor(r);
     return `<div class="dord${x ? ' x' : ''}${sid ? ' tap' : ''}"${sid ? ` data-id="${esc(sid)}"` : ''}><div class="at">${atText(r.at)}</div><div class="stt ${x || ask ? 'bad' : r.state === '보냄' ? 'ok' : ''}">${esc(x || ask ? r.status : r.state)}</div>
-      <div class="nm">${esc(r.item)}${r.quantity > 1 ? `<i>${r.quantity}개</i>` : ''}</div><div class="am">${SALES && r.amount != null ? won(r.amount) + '원' : ''}</div>${r.kind ? `<div class="kd">${esc(r.kind)}</div>` : ''}${sid ? '<div class="see">눌러서 주문 서류 보기 ›</div>' : ''}</div>`; }).join('') + '</div></div>';
+      <div class="nm">${esc(r.item)}${r.quantity > 1 ? `<i>${r.quantity}개</i>` : ''}</div><div class="am">${SALES && r.amount != null ? won(r.amount) + '원' : ''}</div>${r.kind ? `<div class="kd">${esc(r.kind)}</div>` : ''}${sid ? '<div class="see"><button class="g">서류 보기</button><button class="g p" data-pr="1">인쇄</button></div>' : ''}</div>`; }).join('') + '</div></div>';
 }
 function drawDay(){
   if (!OPS) { $('dayBody').innerHTML = '<div class="none">자료를 기다리는 중입니다</div>'; return; }
@@ -562,14 +565,14 @@ const sheetsOf = () => (SHEETS && SHEETS.orders) || [];
 const telA = t => t ? `<a href="tel:${esc(String(t).replace(/[^0-9+]/g, ''))}">${esc(t)}</a>` : '';
 function drawSheets(){
   const L = sheetsOf(); $('shSub').textContent = `안 보낸 주문 ${L.length}건`;
-  $('sheetsBody').innerHTML = L.length ? L.map(o => `<button class="sho" data-id="${esc(o.id)}"><span class="n">${esc(o.item)} · <span style="white-space:nowrap">${esc(o.qty)}개</span></span>
-    <span class="w">${esc(o.recv)} <small>(구매자 ${esc(o.buyer)}) · ${esc(o.orderDate.slice(5, 16))}</small></span><span class="g">서류 보기</span></button>`).join('')
+  $('sheetsBody').innerHTML = L.length ? L.map(o => `<div class="sho" data-id="${esc(o.id)}"><span class="n">${esc(o.item)} · <span style="white-space:nowrap">${esc(o.qty)}개</span></span>
+    <span class="w">${esc(o.recv)} <small>(구매자 ${esc(o.buyer)}) · ${esc(o.orderDate.slice(5, 16))}</small></span><span class="gs"><button class="g">서류 보기</button><button class="g p" data-pr="1">인쇄</button></span></div>`).join('')
     : '<div class="empty">지금 안 보낸 주문이 없습니다</div>';
   if (SVID && !L.some(o => o.id === SVID)) { closeSv(); toast('이 주문은 보냈거나 취소되어 목록에서 빠졌습니다', 4000); }
 }
-$('sheetsBody').onclick = e => { const b = e.target.closest('.sho'); if (b) openSv(b.dataset.id); };
+$('sheetsBody').onclick = e => { const b = e.target.closest('.sho'); if (b) e.target.dataset.pr ? printSv(b.dataset.id) : openSv(b.dataset.id); };
 $('op-docs').onclick = () => { go('orders'); };
-$('dayBody').onclick = e => { const b = e.target.closest('[data-id]'); if (b) openSv(b.dataset.id); };
+$('dayBody').onclick = e => { const b = e.target.closest('[data-id]'); if (b) e.target.dataset.pr ? printSv(b.dataset.id) : openSv(b.dataset.id); };
 // 현황의 주문 줄 ↔ 서류: 주문 시각(분)과 사이즈로 짝 맞춤. 둘 이상이면 헷갈리지 않게 주문 탭에서 고르게 함
 function sheetFor(r){ if (r.state !== '안 보냄') return null; const at = r.at.replace(/-/g, '.');
   const m = sheetsOf().filter(o => o.orderDate.slice(0, 16) === at && o.item === r.item); return m.length === 1 ? m[0].id : null; }
@@ -593,6 +596,10 @@ function svHtml(o){
 function openSv(id){ const o = sheetsOf().find(x => x.id === id); if (!o) return;
   if (!SVID) history.pushState({sv: 1}, ''); SVID = id;
   $('svT').textContent = `${o.recv} · ${o.item}`; $('svB').innerHTML = svHtml(o); $('sv').classList.add('show'); $('svB').scrollTop = 0; document.body.style.overflow = 'hidden'; }
+// 목록의 [인쇄]: 서류를 열어 바로 인쇄 창. 컴퓨터에서는 인쇄가 끝나면 목록으로 돌아옴
+function printSv(id){ openSv(id); if (SVID !== id) return;
+  if (matchMedia('(pointer:fine)').matches) addEventListener('afterprint', () => closeSv(), {once: true});
+  setTimeout(() => { if (SVID === id) print(); }, 150); }
 function closeSv(back){ if (!SVID) return; SVID = null; $('sv').classList.remove('show'); $('svB').innerHTML = ''; document.body.style.overflow = ''; if (!back && history.state && history.state.sv) history.back(); }
 addEventListener('popstate', () => closeSv(true));     // 휴대폰 [뒤로] 단추로 닫기
 $('svX').onclick = () => closeSv(); $('svP').onclick = () => print();
