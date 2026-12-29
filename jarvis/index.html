@@ -245,7 +245,8 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 .sho .g,.dord .see .g{background:none;border:1px solid var(--amber);color:var(--amber);font-weight:700;font-size:16px;min-height:50px;padding:0 14px;white-space:nowrap}
 .sho .g.p,.dord .see .g.p{background:var(--amber);color:#1b1000;min-width:72px}
 @media (max-width:520px){.sho .n,.sho .w{grid-column:1/-1}.sho .gs{grid-row:auto;grid-column:1/-1;margin-top:8px}.sho .gs .g{flex:1}}
-.ccp{display:block;width:100%;min-height:62px;margin-bottom:10px;padding:8px 14px;font-size:19px;font-weight:700;line-height:1.35;background:var(--amber);color:#1b1000}.ccp small{display:block;font-size:14px;font-weight:400}
+.sho .g.c{border-color:#5cc8ff;background:#5cc8ff;color:#02121c;min-width:72px}.sho.cok{border-color:#2fd08c;background:linear-gradient(90deg,rgba(47,208,140,.34),rgba(47,208,140,.12))}.sho.cok .g.c{background:#1d8f5e;border-color:#2fd08c;color:#fff}
+.cpn b{color:#5cc8ff}.cpn i{font-style:normal;color:#55f0b4}
 .asv{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;margin-bottom:10px;border:1px solid rgba(85,240,180,.45);font-size:16px;line-height:1.5}
 .asv.off{border-color:var(--amber)}.asv>span{flex:1;min-width:220px}.asv small{display:block;font-size:14px;color:var(--txt2)}
 .asv button{min-height:48px;padding:0 16px;font-size:16px;font-weight:700;border:1px solid var(--amber);color:var(--amber);background:none}.asv.off button{background:var(--amber);color:#1b1000}
@@ -374,7 +375,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 
   <!-- 주문 -->
   <section class="page" id="p-orders">
-    <div class="panel"><div class="ph"><h2>ORDER SHEETS</h2><span id="shSub">안 보낸 주문</span></div><button class="ccp" id="ccp" style="display:none"></button><div class="asv" id="asv" style="display:none"></div><div class="shl" id="sheetsBody"><div class="empty">자료를 기다리는 중입니다</div></div></div>
+    <div class="panel"><div class="ph"><h2>ORDER SHEETS</h2><span id="shSub">안 보낸 주문</span></div><div class="asv" id="asv" style="display:none"></div><div class="shl" id="sheetsBody"><div class="empty">자료를 기다리는 중입니다</div></div></div>
     <div class="panel"><div class="ph"><h2>SHIPPING</h2><span id="btSub">오늘 보낼 것</span></div><div id="btBody"><div class="empty">자료를 기다리는 중입니다</div></div></div>
     <div class="panel"><div class="ph"><h2>LIVE ORDERS</h2><span id="ordSub">최근 주문</span></div><div id="orders"></div></div>
   </section>
@@ -584,13 +585,13 @@ let SHEETS = null, SVID = null;
 const sheetsOf = () => (SHEETS && SHEETS.orders) || [];
 const telA = t => t ? `<a href="tel:${esc(String(t).replace(/[^0-9+]/g, ''))}">${esc(t)}</a>` : '';
 function drawSheets(){
-  const L = sheetsOf(); $('shSub').textContent = `안 보낸 주문 ${L.length}건`;
-  $('sheetsBody').innerHTML = L.length ? L.map(o => `<div class="sho" data-id="${esc(o.id)}"><span class="n">${esc(o.item)} · <span style="white-space:nowrap">${esc(o.qty)}개</span></span>
-    <span class="w">${esc(o.recv)} <small>(구매자 ${esc(o.buyer)}) · ${esc(o.orderDate.slice(5, 16))}</small></span><span class="gs"><button class="g">서류 보기</button><button class="g p" data-pr="1">인쇄</button></span></div>`).join('')
+  const L = sheetsOf(); const nc = L.filter(isCp).length; $('shSub').className = 'cpn'; $('shSub').innerHTML = nc ? `주문 ${L.length}건 · <i>복사함 ${nc}</i> · <b>남음 ${L.length - nc}</b>` : `안 보낸 주문 ${L.length}건`;
+  $('sheetsBody').innerHTML = L.length ? L.map(o => `<div class="sho${isCp(o) ? ' cok' : ''}" data-id="${esc(o.id)}"><span class="n">${esc(o.item)} · <span style="white-space:nowrap">${esc(o.qty)}개</span></span>
+    <span class="w">${esc(o.recv)} <small>(구매자 ${esc(o.buyer)}) · ${esc(o.orderDate.slice(5, 16))}</small></span><span class="gs"><button class="g">서류 보기</button><button class="g p" data-pr="1">인쇄</button><button class="g c" data-cc="1">${isCp(o) ? '복사함 ✓' : '복사'}</button></span></div>`).join('')
     : '<div class="empty">지금 안 보낸 주문이 없습니다</div>';
-  drawCcp(); drawBatch(); if (SVID && SVID !== 'bt' && !L.some(o => o.id === SVID)) { closeSv(); toast('이 주문은 보냈거나 취소되어 목록에서 빠졌습니다', 4000); }
+  drawBatch(); if (SVID && SVID !== 'bt' && !L.some(o => o.id === SVID)) { closeSv(); toast('이 주문은 보냈거나 취소되어 목록에서 빠졌습니다', 4000); }
 }
-$('sheetsBody').onclick = e => { const b = e.target.closest('.sho'); if (b) e.target.dataset.pr ? printSv(b.dataset.id) : openSv(b.dataset.id); };
+$('sheetsBody').onclick = e => { const b = e.target.closest('.sho'); if (b && e.target.dataset.cc) return copySheet(b.dataset.id, e.target); if (b) e.target.dataset.pr ? printSv(b.dataset.id) : openSv(b.dataset.id); };
 $('op-docs').onclick = () => { go('orders'); };
 $('dayBody').onclick = e => { const b = e.target.closest('[data-id]'); if (b) e.target.dataset.pr ? printSv(b.dataset.id) : openSv(b.dataset.id); };
 // 현황의 주문 줄 ↔ 서류: 주문 시각(분)과 사이즈로 짝 맞춤. 둘 이상이면 헷갈리지 않게 주문 탭에서 고르게 함
@@ -651,27 +652,25 @@ function claudeText(){ const L = sheetsOf(), v = x => String(x ?? '').trim() || 
     L.map((o, i) => `\n■ ${i + 1}번 주문\n` + [['상품', o.item], ['옵션', o.option], ['수량', o.qty], ['상품명', o.productName], ['상품번호', o.productNo], ['주문번호', o.orderId], ['상품주문번호', o.id], ['주문일시', o.orderDate], ['발주확인일', o.placed], ['발송기한', o.due], ['주문상태', o.status],
       ['구매자', o.buyer], ['구매자ID', o.buyerId], ['구매자 연락처', o.buyerTel], ['받는 분', o.recv], ['연락처1', o.tel1], ['연락처2', o.tel2], ['우편번호', o.zip], ['주소', o.base], ['상세주소', o.detail], ['배송메모', o.memo], ['배송방법', o.deliveryMethod],
       ['최종 상품금액', o.pay], ['최초 상품금액', o.first], ['상품별 할인액', o.disc]].map(([k, x]) => `${k}: ${v(x)}`).join('\n') + (o.check.length ? `\n확인 필요: ${o.check.join(' / ')}` : '')).join('\n') + '\n'; }
-// 복사는 서류 모양 그대로 그림으로 (한 번에 주문 2건씩 — 더 넣으면 글씨가 작아져 클로드가 잘못 읽을 수 있음)
-let CCI = 0, CCB = false;
-const ccGroups = () => { const L = sheetsOf().filter(o => o.docv), g = []; for (let i = 0; i < L.length; i += 2) g.push(L.slice(i, i + 2)); return g; };
-function drawCcp(){ const n = sheetsOf().length, G = ccGroups(); if (CCI >= G.length) CCI = 0; $('ccp').style.display = n ? '' : 'none'; if (CCB) return;
-  $('ccp').innerHTML = `클로드에 줄 주문서 복사 (${n}건)` + (G.length > 1 ? `<small>${G.length}번에 나눠 복사합니다. 지금 누르면 ${CCI + 1}번째: ${esc(G[CCI].map(o => o.recv).join(', '))}</small>` : '<small>서류 그림으로 복사됩니다. 사무실 방에 붙여 넣으세요</small>'); }
+// 주문마다 [복사]: 서류 2장을 모양 그대로 그림 한 장으로 → 사무실 클로드 방에 붙여 넣기
+let CCB = false; const CCD = JSON.parse(localStorage.getItem('jv_copied') || '{}');     // 복사한 주문 → 그때 서류 표시값(내용이 바뀌면 다시 '복사')
 const loadImg = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
-async function sheetPng(L, total){
+async function sheetPng(L){
   const cols = []; for (const o of L) { const d = await J.orderFiles(o.id); if (!d || !d.files || d.files.length !== 2) throw Error('자료 없음'); cols.push(await Promise.all(d.files.map(async f => { const im = await loadImg('data:image/jpeg;base64,' + f.jpg);
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(im, 0, 0); const px = x.getImageData(0, 0, c.width, c.height).data; let y = c.height - 1;   // 아래 빈 종이는 잘라 냄
     for (; y > 200; y--) { let hit = false; for (let i = y * c.width * 4, e = i + c.width * 4; i < e; i += 12) if (px[i] + px[i + 1] + px[i + 2] < 600) { hit = true; break; } if (hit) break; } return {im, h: Math.min(im.height, y + 40)}; }))); }
   const W = Math.max(...cols.flat().map(p => p.im.width)), top = 90, H = top + Math.max(...cols.map(c => c.reduce((a, p) => a + p.h + 10, 0))), cv = document.createElement('canvas'); cv.width = W * cols.length + 20 * (cols.length - 1); cv.height = H;
-  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, H); g.fillStyle = '#111'; g.font = '700 30px "Noto Sans KR","Malgun Gothic",sans-serif'; g.fillText('[자비스 주문 자료] 안 보낸 주문 ' + total + '건 중 ' + L.length + '건', 40, 48);
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, H); g.fillStyle = '#111'; g.font = '700 30px "Noto Sans KR","Malgun Gothic",sans-serif'; g.fillText('[자비스 주문 자료] ' + L.map(o => o.recv + ' · ' + o.item).join(', '), 40, 48);
   g.font = '24px "Noto Sans KR","Malgun Gothic",sans-serif'; g.fillText('늘 하던 작업을 해 주세요. 이미 처리한 상품주문번호는 다시 만들지 않기', 40, 82);
   cols.forEach((c, i) => { let y = top; const x = i * (W + 20); if (i) { g.fillStyle = '#999'; g.fillRect(x - 12, top, 3, H - top); } c.forEach((p, k) => { if (k) { g.fillStyle = '#999'; g.fillRect(x + 40, y, W - 80, 2); y += 8; } g.drawImage(p.im, 0, 0, p.im.width, p.h, x, y, p.im.width, p.h); y += p.h + 2; }); });
   return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(Error('그림')), 'image/png')); }
-$('ccp').onclick = async () => { if (CCB) return; const G = ccGroups(), L = G[CCI]; if (!L) { toast('서류가 아직 올라오는 중입니다. 10분 뒤 다시 눌러 주세요', 5000); return; }
-  CCB = true; $('ccp').innerHTML = '복사하는 중…<small>잠깐만 기다려 주세요</small>';
-  try { await navigator.clipboard.write([new ClipboardItem({'image/png': sheetPng(L, sheetsOf().length)})]); if (G.length > 1) CCI = (CCI + 1) % G.length;
-    toast(G.length > 1 && CCI ? '복사했습니다. 붙여 넣은 뒤 이 단추를 한 번 더 눌러 주세요' : '서류 그림을 복사했습니다. 사무실 방에 붙여 넣어 주세요', 6000); }
-  catch (e) { toast('그림을 복사하지 못했습니다. 한 번 더 눌러 주세요', 5000); }
-  CCB = false; drawCcp(); };
+const isCp = o => !!o.docv && CCD[o.id] === o.docv;
+async function copySheet(id, btn){ const o = sheetsOf().find(x => x.id === id); if (!o || CCB) return; if (!o.docv) { toast('서류가 아직 올라오는 중입니다. 10분 뒤 다시 눌러 주세요', 5000); return; }
+  CCB = true; btn.textContent = '복사 중';
+  try { await navigator.clipboard.write([new ClipboardItem({'image/png': sheetPng([o])})]); CCD[id] = o.docv; for (const k in CCD) if (!sheetsOf().some(x => x.id === k)) delete CCD[k]; localStorage.setItem('jv_copied', JSON.stringify(CCD));
+    toast(`${o.recv} 님 서류를 복사했습니다. 사무실 방에 붙여 넣어 주세요`, 6000); }
+  catch (e) { toast('복사하지 못했습니다. 한 번 더 눌러 주세요', 5000); }
+  CCB = false; drawSheets(); }
 
 /* ---------- 서류 2장 자동 저장 (컴퓨터 크롬 전용): 새 서류가 오면 고른 폴더의 '자비스 주문서류\\날짜' 에 바로 저장 ---------- */
 const AS = {can: 'showDirectoryPicker' in window && matchMedia('(pointer:fine)').matches, dir: null, ok: false, busy: false, again: false, last: '', err: ''};
