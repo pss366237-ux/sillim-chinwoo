@@ -256,6 +256,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 .btg button small{display:block;font-size:14px;font-weight:400;color:var(--txt2)}.btg button:disabled{opacity:.4}
 .btn1{font-size:15px;color:#ffd9a0;line-height:1.5;margin-top:10px}
 .sv .bt img{width:100%;display:block;border:1px solid #d3d6de;margin-bottom:14px}.sv .bt p{font-size:16px;line-height:1.55;margin:0 0 12px}
+.sv .aie{border:2px solid #1a8fc8;background:#f1f9fe;padding:12px;margin-bottom:14px}.sv .aie b{display:block;font-size:17px;margin-bottom:8px}.sv .aie textarea{width:100%;min-height:64px;font-size:18px;line-height:1.5;padding:10px;border:1px solid #9cc7de;background:#fff;color:#111;resize:vertical;font-family:inherit}.sv .aie .ab{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.sv .aie button{min-height:50px;padding:0 16px;font-size:16px;font-weight:700;border:1px solid #1a8fc8;color:#0d6d9c;background:#fff}.sv .aie .go{background:#1a8fc8;color:#fff;flex:1;min-width:120px}.sv .aie .mic.on{background:#d9372c;border-color:#d9372c;color:#fff}.sv .aie button:disabled{opacity:.5}.sv .aie .am{margin:10px 0 0!important;font-weight:700;white-space:pre-line}.sv .aie .am.x{color:#b3261e}.sv .aie .am.o{color:#12703f}
 .sv .bt table{margin-top:14px}.sv .bt .sms{display:block;text-align:center;background:#1a8fc8;color:#fff;text-decoration:none;font-size:19px;font-weight:700;padding:16px;margin-bottom:10px}
 .sv .bt .nums{font-size:15px;line-height:1.6;background:#f3f5fa;padding:12px;word-break:break-all;user-select:all}
 .sv .bt .tw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.sv .bt .tw button{min-height:52px;border:1px solid #1a8fc8;color:#0d6d9c;font-size:16px;font-weight:700}.sv .bt .tw .on{background:#1a8fc8;color:#fff}
@@ -299,7 +300,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
   .sv .pg{max-width:none;margin:0 0 5mm;break-inside:avoid}.sv .pg.brk{break-before:page}
   .sv td,.sv th{font-size:11pt;padding:1.6mm 2.5mm}.sv .os td,.sv .os th{font-size:9pt}.sv .four td,.sv .four th{font-size:10pt;padding:2.2mm 2.5mm}
   .sv .osw{overflow:visible}.sv .os{min-width:0}
-  .sv .bt p,.sv .bt .tw{display:none!important}.sv .bt{margin:0!important}.sv .bt img{border:0;margin:0;width:100%;break-after:page;break-inside:avoid}.sv .bt img:last-of-type{break-after:auto}
+  .sv .bt p,.sv .bt .tw,.sv .aie{display:none!important}.sv .bt{margin:0!important}.sv .bt img{border:0;margin:0;width:100%;break-after:page;break-inside:avoid}.sv .bt img:last-of-type{break-after:auto}
   .sv a{color:#222;text-decoration:none}.sv *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -432,7 +433,7 @@ let showSkipped = false;
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 /* ---------- 새 화면이 올라오면 저절로 바꿈 (3분마다, 창을 다시 볼 때). 서류를 보거나 글을 쓰는 중이면 끝난 뒤에 ---------- */
-const APPV = 'jarvis-v18';     // sw.js 의 VERSION 과 같게
+const APPV = 'jarvis-v19';     // sw.js 의 VERSION 과 같게
 let upChk = false;
 async function checkNew(){ if (upChk) return; upChk = true;
   try { const t = await (await fetch('sw.js?t=' + Date.now(), {cache: 'no-store'})).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1];
@@ -723,7 +724,7 @@ setInterval(() => autoSave(), 60000);
 
 /* ---------- 오늘 보낼 것: 발송 리스트·단체문자·스티커·팩스문서 (1번 PC가 그려 올린 그림) ---------- */
 let BATCH = null, BTK = null, STKNEW = false;
-const smsTo = () => sheetsOf().filter(o => !/^(방묘창|부품)/.test(o.item) && o.tel1);     // 방묘창·부품 손님은 단체문자에서 뺌
+const smsTo = () => sheetsOf().filter(o => !((BATCH || {}).smsOff || []).includes(o.id) && !/^(방묘창|부품)/.test(o.item) && o.tel1);     // 방묘창·부품 손님은 단체문자에서 뺌
 function drawBatch(){
   const b = BATCH || {}, n = b.n || 0; $('btSub').textContent = n ? `오늘 보낼 것 ${n}건` : '오늘 보낼 것';
   if (!n) { $('btBody').innerHTML = '<div class="empty">지금 보낼 주문이 없습니다</div>'; return; }
@@ -752,17 +753,32 @@ $('btBody').onclick = e => { if (e.target.dataset.bc) return copyBt(e.target.dat
 function btHtml(k){
   const b = BATCH, im = a => (a || []).map(x => `<img src="${esc(x)}" alt="">`).join('');
   if (k === 'sms') { const L = smsTo(), T = [...new Set(L.map(o => o.tel1.replace(/[^0-9]/g, '')))];
-    return `<p>오늘 발송하는 펫도어 손님 ${L.length}명입니다.</p><a class="sms" href="sms:${T.join(',')}">단체문자 열기 (${T.length}명)</a><p>컴퓨터이거나 안 열리면 아래 번호를 복사해서 받는 사람 칸에 붙여 넣으세요.</p><div class="nums">${T.join(',')}</div><button class="cpy" data-cn="${T.join(',')}">번호 모두 복사</button>
+    return `<p>오늘 발송하는 펫도어 손님 ${L.length}명입니다.</p><a class="sms" href="sms:${T.join(',')}${b.smsText ? '?body=' + encodeURIComponent(b.smsText) : ''}">단체문자 열기 (${T.length}명)</a><p>컴퓨터이거나 안 열리면 아래 번호를 복사해서 받는 사람 칸에 붙여 넣으세요.</p><div class="nums">${T.join(',')}</div><button class="cpy" data-cn="${T.join(',')}">번호 모두 복사</button>${b.smsText ? `<p style="margin-top:14px"><b>보낼 글</b></p><div class="nums">${esc(b.smsText).replace(/\n/g, '<br>')}</div><button class="cpy" data-cn="${esc(b.smsText)}">글 복사</button>` : ''}
       <table><tr><th>이름</th><th>번호</th></tr>${L.map(o => `<tr><td>${esc(o.recv)}</td><td>${telA(o.tel1)}</td></tr>`).join('')}</table>`; }
   if (k === 'stk') return `<div class="tw"><button data-sn="0" class="${STKNEW ? '' : 'on'}">쓰던 용지 (글씨만)</button><button data-sn="1" class="${STKNEW ? 'on' : ''}">새 용지 (로고까지)</button></div><p>맨 아래 오른쪽 칸부터 채웁니다. 인쇄 창에서 용지 종류는 <b>기타 특수 용지</b>, 배율은 <b>100%</b>로 해 주세요.</p>` + im(STKNEW ? b.stkNew : b.stk);
   return im(b[k]);
 }
+/* 클로드에게 말로 고치기: 1번 PC가 클로드에게 물어 고치고 그림을 새로 올림 (네이버 주문은 안 건드림) */
+const EDX = {stk: '예: 홍길동 스티커 2장으로, 아래 2칸은 이미 썼어', fax: '예: 홍길동 비고에 경비실 맡겨 주세요 넣어 줘', list: '예: 홍길동 밑에 오후 발송이라고 적어 줘', sms: '예: 오늘 발송한다는 안내 글 써 줘. 홍길동은 빼고'};
+const ED = {txt: '', msg: '', cls: '', busy: false, rec: null}, SRX = window.SpeechRecognition || window.webkitSpeechRecognition;
+const edHtml = k => !(BATCH || {}).ai ? '' : `<div class="aie"><b>클로드에게 말해서 고치기</b><textarea id="edT" maxlength="500" placeholder="${EDX[k]}"${ED.busy ? ' disabled' : ''}>${esc(ED.txt)}</textarea>
+  <div class="ab">${SRX ? `<button class="mic${ED.rec ? ' on' : ''}" data-ed="mic"${ED.busy ? ' disabled' : ''}>${ED.rec ? '그만' : '말하기'}</button>` : ''}<button class="go" data-ed="go"${ED.busy ? ' disabled' : ''}>${ED.busy ? '고치는 중' : '고치기'}</button>${BATCH.fixed ? `<button data-ed="undo"${ED.busy ? ' disabled' : ''}>방금 것 되돌리기</button><button data-ed="reset"${ED.busy ? ' disabled' : ''}>모두 처음대로</button>` : ''}</div>${ED.msg ? `<p class="am ${ED.cls}">${esc(ED.msg)}</p>` : ''}</div>`;
+const edDraw = () => { const a = document.querySelector('.sv .aie'); if (a && SVID === 'bt') a.outerHTML = edHtml(BTK); };
+async function edSend(req){ if (ED.busy) return; if (ED.rec) { ED.rec.onend = null; ED.rec.abort(); ED.rec = null; } ED.busy = true; ED.msg = '클로드가 고치고 있습니다. 20초쯤 걸립니다'; ED.cls = ''; edDraw();
+  const end = (m, ok) => { ED.busy = false; ED.msg = m; ED.cls = ok ? 'o' : 'x'; if (ok) ED.txt = ''; edDraw(); };
+  try { await J.editDocs(req, (s, m) => { if (s === '보냄') end(m, true); else if (s === '실패') end(m, false); else if (s === '무응답') end('1번 컴퓨터가 대답하지 않습니다. 켜져 있는지 봐 주세요', false); }); } catch { end('보내지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요', false); } }
+function edMic(){ if (ED.rec) { ED.rec.stop(); return; } const r = new SRX(), base = ED.txt ? ED.txt + ' ' : ''; r.lang = 'ko-KR'; r.interimResults = true; r.continuous = false; ED.rec = r; ED.msg = '듣고 있습니다. 말씀하세요'; ED.cls = '';
+  r.onresult = e => { ED.txt = (base + [...e.results].map(x => x[0].transcript).join('')).slice(0, 500); const t = $('edT'); if (t) t.value = ED.txt; };
+  r.onerror = e => { ED.msg = e.error === 'not-allowed' ? '마이크가 막혀 있습니다. 주소 옆 자물쇠에서 마이크를 허용해 주세요' : '잘 안 들렸습니다. 다시 눌러 주세요'; ED.cls = 'x'; };
+  r.onend = () => { ED.rec = null; if (!ED.cls) ED.msg = ED.txt ? '맞으면 [고치기]를 눌러 주세요' : ''; edDraw(); }; edDraw(); try { r.start(); } catch { ED.rec = null; edDraw(); } }
+$('svB').addEventListener('input', e => { if (e.target.id === 'edT') ED.txt = e.target.value; });
+$('svB').addEventListener('click', e => { const a = e.target.dataset.ed; if (!a) return; if (a === 'mic') edMic(); else if (a === 'go') { const q = ED.txt.trim(); if (!q) { ED.msg = '무엇을 고칠지 말하거나 적어 주세요'; ED.cls = 'x'; edDraw(); } else edSend({q, kind: BTK}); } else edSend({[a]: 1}); });
 const BTN = {list: '발송 리스트', sms: '단체문자', stk: '스티커', fax: '팩스문서'};
-function openBt(k){ if (!SVID) history.pushState({sv: 1}, ''); SVID = 'bt'; BTK = k; $('svT').textContent = BTN[k]; $('svJ').style.display = 'none';
+function openBt(k){ if (k !== BTK || !SVID) { if (!ED.busy) { ED.msg = ''; ED.txt = ''; } } const keep = SVID === 'bt' && k === BTK ? $('svB').scrollTop : 0, foc = document.activeElement && document.activeElement.id === 'edT'; if (!SVID) history.pushState({sv: 1}, ''); SVID = 'bt'; BTK = k; $('svT').textContent = BTN[k]; $('svJ').style.display = 'none';
   $('svP').style.display = isPC() && k !== 'sms' ? '' : 'none'; $('svC').style.display = ''; $('svC').textContent = isBc(k) ? '복사함 ✓' : '복사';
-  $('svB').innerHTML = `<div class="pg bt">${(k === 'fax' || k === 'stk') && !isPC() ? '<p><b>인쇄는 컴퓨터의 자비스에서 해 주세요.</b></p>' : ''}${btHtml(k)}</div>`;
+  $('svB').innerHTML = `<div class="pg bt">${(k === 'fax' || k === 'stk') && !isPC() ? '<p><b>인쇄는 컴퓨터의 자비스에서 해 주세요.</b></p>' : ''}${edHtml(k)}${btHtml(k)}</div>`; if (foc && $('edT')) { $('edT').focus(); $('edT').setSelectionRange(999, 999); }
   $('btPage').textContent = `@media print{@page{size:A4 ${k === 'fax' ? 'landscape' : 'portrait'};margin:${k === 'list' ? '12mm' : '0'}}${k === 'list' ? '' : `.sv .bt img{width:${k === 'fax' ? 297 : 210}mm!important;height:${k === 'fax' ? 209.8 : 296.8}mm!important}`}}`;
-  $('sv').classList.add('show'); $('svB').scrollTop = 0; document.body.style.overflow = 'hidden'; }
+  $('sv').classList.add('show'); $('svB').scrollTop = keep; document.body.style.overflow = 'hidden'; }
 $('svB').addEventListener('click', e => { const d = e.target.dataset;
   if (d.sn) { STKNEW = d.sn === '1'; openBt('stk'); }
   if (d.cn) navigator.clipboard.writeText(d.cn).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다')); });

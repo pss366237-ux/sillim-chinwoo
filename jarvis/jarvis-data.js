@@ -91,6 +91,16 @@ export async function officePrint(pid, onStatus) {
     if (d.status === '보냄' || d.status === '실패') setTimeout(() => end(d.status, d.msg || ''), 0); else onStatus?.(d.status, ''); }, () => {});
 }
 
+/** 클로드에게 말로 고치기 → 1번 PC. onStatus('대기'|'고치는중'|'보냄'|'실패'|'무응답', msg) */
+export async function editDocs(req, onStatus) {
+  const ref = await addDoc(collection(db, 'jarvisQueue'), { action: 'unskip', key: 'edit', text: '__EDIT__:' + JSON.stringify(req), byUid: uid, byName: me?.name || '',
+    status: '대기', at: serverTimestamp() });
+  let done = false; const end = (s, m) => { if (done) return; done = true; clearTimeout(t); un(); onStatus?.(s, m); };
+  let un = () => {}; const t = setTimeout(() => end('무응답', ''), 120000);
+  un = onSnapshot(doc(db, 'jarvisQueue', ref.id), s => { const d = s.data(); if (!d) return;
+    if (d.status === '보냄' || d.status === '실패') setTimeout(() => end(d.status, d.msg || ''), 0); else onStatus?.(d.status, ''); }, () => {});
+}
+
 /** 그 주문의 서류 2장 그림 {v, files:[{name, jpg(base64)}]} */
 export async function orderFiles(pid) { const s = await getDoc(doc(db, 'jarvisData', 'doc_' + pid)); return s.exists() ? parse(s.data().json) : null; }
 
