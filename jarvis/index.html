@@ -245,6 +245,9 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 .sho .g,.dord .see .g{background:none;border:1px solid var(--amber);color:var(--amber);font-weight:700;font-size:16px;min-height:50px;padding:0 14px;white-space:nowrap}
 .sho .g.p,.dord .see .g.p{background:var(--amber);color:#1b1000;min-width:72px}
 @media (max-width:520px){.sho .n,.sho .w{grid-column:1/-1}.sho .gs{grid-row:auto;grid-column:1/-1;margin-top:8px}.sho .gs .g{flex:1}}
+.asv{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;margin-bottom:10px;border:1px solid rgba(85,240,180,.45);font-size:16px;line-height:1.5}
+.asv.off{border-color:var(--amber)}.asv>span{flex:1;min-width:220px}.asv small{display:block;font-size:14px;color:var(--txt2)}
+.asv button{min-height:48px;padding:0 16px;font-size:16px;font-weight:700;border:1px solid var(--amber);color:var(--amber);background:none}.asv.off button{background:var(--amber);color:#1b1000}
 .btg{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (min-width:680px){.btg{grid-template-columns:repeat(4,1fr)}}
 .btg button{min-height:74px;padding:10px;border:1px solid var(--amber);background:linear-gradient(90deg,rgba(255,184,77,.12),rgba(255,184,77,.02));color:#fff;font-size:19px;font-weight:700;line-height:1.35}
 .btg button small{display:block;font-size:14px;font-weight:400;color:var(--txt2)}.btg button:disabled{opacity:.4}
@@ -370,7 +373,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 
   <!-- 주문 -->
   <section class="page" id="p-orders">
-    <div class="panel"><div class="ph"><h2>ORDER SHEETS</h2><span id="shSub">안 보낸 주문</span></div><div class="shl" id="sheetsBody"><div class="empty">자료를 기다리는 중입니다</div></div></div>
+    <div class="panel"><div class="ph"><h2>ORDER SHEETS</h2><span id="shSub">안 보낸 주문</span></div><div class="asv" id="asv" style="display:none"></div><div class="shl" id="sheetsBody"><div class="empty">자료를 기다리는 중입니다</div></div></div>
     <div class="panel"><div class="ph"><h2>SHIPPING</h2><span id="btSub">오늘 보낼 것</span></div><div id="btBody"><div class="empty">자료를 기다리는 중입니다</div></div></div>
     <div class="panel"><div class="ph"><h2>LIVE ORDERS</h2><span id="ordSub">최근 주문</span></div><div id="orders"></div></div>
   </section>
@@ -462,7 +465,7 @@ J.start({
     J.resumeQueue(onQ); drawSet(); },
   onOps(o){ OPS = o; drawOps(); drawDay(); drawOrders(); },
   onSales(s){ SALES = s; drawSales(); drawDay(); drawOrders(); },
-  onSheets(s){ SHEETS = s; drawSheets(); if (OPS) drawDay(); },
+  onSheets(s){ SHEETS = s; drawSheets(); if (OPS) drawDay(); autoSave(); },
   onBatch(b){ BATCH = b; drawBatch(); if (BTK && SVID === 'bt') { if (b && b.n) openBt(BTK); else { closeSv(); toast('보낼 주문이 모두 나갔습니다', 4000); } } },
   onPrices(p){ PRICES = p; drawPrices(); },
   onInquiries(q){ INQ = q; for (const it of q.items || []) if (it.status === 'sent' && pend[it.key]) pend[it.key] = {status: '보냄', msg: ''}; drawInq(); },
@@ -640,6 +643,43 @@ $('svX').onclick = () => closeSv(); $('svP').onclick = () => isPC() ? print() : 
 $('svJ').onclick = e => { const b = e.target.closest('button'); if (b) $('sv' + b.dataset.n).scrollIntoView({behavior: 'smooth', block: 'start'}); };
 $('svB').addEventListener('click', e => { if (!e.target.dataset.cp) return; const o = sheetsOf().find(x => x.id === SVID); if (!o) return;
   navigator.clipboard.writeText(`${o.recv}\n${o.tel1}\n${o.zip ? `(${o.zip}) ` : ''}${o.base} ${o.detail}`.trim() + (o.memo ? `\n메모: ${o.memo}` : '')).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다')); });
+
+/* ---------- 서류 2장 자동 저장 (컴퓨터 크롬 전용): 새 서류가 오면 고른 폴더의 '자비스 주문서류\\날짜' 에 바로 저장 ---------- */
+const AS = {can: 'showDirectoryPicker' in window && matchMedia('(pointer:fine)').matches, dir: null, ok: false, busy: false, again: false, last: '', err: ''};
+const idb = (mode, f) => new Promise((res, rej) => { const o = indexedDB.open('jv_save', 1); o.onupgradeneeded = () => o.result.createObjectStore('k');
+  o.onerror = () => rej(o.error); o.onsuccess = () => { const t = o.result.transaction('k', mode), q = f(t.objectStore('k')); t.oncomplete = () => { o.result.close(); res(q && q.result); }; t.onerror = t.onabort = () => { o.result.close(); rej(t.error); }; }; });
+function drawAs(){ const e = $('asv'); if (!AS.can) return; e.style.display = ''; e.className = 'asv' + (AS.ok && !AS.err ? '' : ' off');
+  e.innerHTML = !AS.dir ? '<span>새 주문 서류 2장을 이 컴퓨터에 자동 저장<small>작업폴더를 한 번만 골라 주세요</small></span><button data-as="pick">폴더 고르기</button>'
+    : !AS.ok ? `<span>자동 저장이 쉬고 있습니다<small>${esc(AS.dir.name)} 폴더. 한 번 눌러 주면 밀린 것까지 저장합니다</small></span><button data-as="on">다시 켜기</button>`
+    : AS.err ? `<span>저장하지 못했습니다<small>${esc(AS.err)}</small></span><button data-as="retry">다시 하기</button><button data-as="pick">폴더 다시 고르기</button>`
+    : `<span>✓ 서류 자동 저장 켜짐<small>${esc(AS.dir.name)} › 자비스 주문서류${AS.last ? ' · 마지막 저장 ' + esc(AS.last) : ''}</small></span><button data-as="pick">폴더 바꾸기</button>`; }
+$('asv').onclick = async e => { const a = e.target.dataset.as; if (!a) return;
+  try { if (a === 'pick') { const d = await showDirectoryPicker({id: 'jarvis', mode: 'readwrite'}); await idb('readwrite', s => { s.put(d, 'dir'); s.put({}, 'done'); }); AS.dir = d; AS.ok = true; AS.last = ''; }
+    else if (a === 'on') AS.ok = await AS.dir.requestPermission({mode: 'readwrite'}) === 'granted';
+    AS.err = ''; } catch (x) { if (x.name !== 'AbortError') toast('폴더를 열지 못했습니다'); }
+  drawAs(); autoSave(); };
+function jpgPdf(b){   // JPG 한 장을 A4 한 쪽 PDF로
+  let w = 1240, h = 1754; for (let i = 2; i < b.length - 9;) { if (b[i] !== 0xFF) { i++; continue; } const m = b[i + 1]; if (m >= 0xC0 && m <= 0xC2) { h = b[i + 5] * 256 + b[i + 6]; w = b[i + 7] * 256 + b[i + 8]; break; } i += 2 + b[i + 2] * 256 + b[i + 3]; }
+  const E = new TextEncoder(), parts = [], off = []; let n = 0; const put = x => { const u = typeof x === 'string' ? E.encode(x) : x; parts.push(u); n += u.length; }, obj = x => { off.push(n); put(`${off.length} 0 obj\n${x}\nendobj\n`); };
+  put('%PDF-1.4\n'); obj('<</Type/Catalog/Pages 2 0 R>>'); obj('<</Type/Pages/Kids[3 0 R]/Count 1>>'); obj('<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>');
+  off.push(n); put(`4 0 obj\n<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>\nstream\n`); put(b); put('\nendstream\nendobj\n');
+  const c = 'q 595.28 0 0 841.89 0 0 cm /I Do Q'; obj(`<</Length ${c.length}>>\nstream\n${c}\nendstream`);
+  const x = n; put(`xref\n0 6\n0000000000 65535 f \n${off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`); return new Blob(parts, {type: 'application/pdf'}); }
+async function autoSave(){
+  if (!AS.can || !AS.dir || !AS.ok) return; if (AS.busy) { AS.again = true; return; } AS.busy = true;
+  try { const run = async () => { const done = await idb('readonly', s => s.get('done')) || {}; let k = 0; const p2 = x => String(x).padStart(2, '0');
+      for (const o of sheetsOf()) { if (!o.docv || (done[o.id] || {}).v === o.docv) continue;
+        const d = await J.orderFiles(o.id); if (!d || !d.files || d.files.length !== 2) continue;
+        const t = new Date(), day = (done[o.id] || {}).day || `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}`;
+        const dir = await (await AS.dir.getDirectoryHandle('자비스 주문서류', {create: true})).getDirectoryHandle(day, {create: true});
+        for (const f of d.files) { const w = await (await dir.getFileHandle(f.name.replace(/[\\/:*?"<>|]/g, '') + '.pdf', {create: true})).createWritable(); await w.write(jpgPdf(Uint8Array.from(atob(f.jpg), c => c.charCodeAt(0)))); await w.close(); }
+        done[o.id] = {v: d.v, day}; await idb('readwrite', s => s.put(done, 'done')); k++; AS.last = `${p2(t.getHours())}:${p2(t.getMinutes())}`; }
+      if (k) toast(`새 주문 서류 ${k}건을 폴더에 저장했습니다`, 5000); };
+    if (navigator.locks) await navigator.locks.request('jv_save', run); else await run(); AS.err = ''; }
+  catch (x) { if (x.name === 'NotAllowedError') AS.ok = false; else AS.err = x.name === 'NotFoundError' ? '고른 폴더가 없어졌거나 옮겨졌습니다' : '파일이 열려 있으면 닫고 다시 해 주세요'; }
+  AS.busy = false; drawAs(); if (AS.again) { AS.again = false; autoSave(); } }
+if (AS.can) (async () => { try { AS.dir = await idb('readonly', s => s.get('dir')) || null; AS.ok = !!AS.dir && await AS.dir.queryPermission({mode: 'readwrite'}) === 'granted'; } catch {} drawAs(); autoSave(); })();
+setInterval(() => autoSave(), 60000);
 
 /* ---------- 오늘 보낼 것: 발송 리스트·단체문자·스티커·팩스문서 (1번 PC가 그려 올린 그림) ---------- */
 let BATCH = null, BTK = null, STKNEW = false;

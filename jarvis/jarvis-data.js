@@ -91,6 +91,9 @@ export async function officePrint(pid, onStatus) {
     if (d.status === '보냄' || d.status === '실패') setTimeout(() => end(d.status, d.msg || ''), 0); else onStatus?.(d.status, ''); }, () => {});
 }
 
+/** 그 주문의 서류 2장 그림 {v, files:[{name, jpg(base64)}]} */
+export async function orderFiles(pid) { const s = await getDoc(doc(db, 'jarvisData', 'doc_' + pid)); return s.exists() ? parse(s.data().json) : null; }
+
 export const codeFromLink = () => { const m = location.hash.match(/j=(\d{8})/); return m ? m[1] : null; };
 export const whoami = () => me;
 
