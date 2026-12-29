@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#02070d">
+<meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex">
 <title>코지윈 자비스</title>
 <link rel="manifest" href="manifest.json">
@@ -246,7 +247,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 @media (max-width:520px){.sho .n,.sho .w{grid-column:1/-1}.sho .gs{grid-row:auto;grid-column:1/-1;margin-top:8px}.sho .gs .g{flex:1}}
 .dord.tap,.op.tap{cursor:pointer}
 .dord .see{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}
-.sv{position:fixed;inset:0;z-index:60;background:#fff;color:#222;display:none;flex-direction:column}
+.sv{color-scheme:only light;position:fixed;inset:0;z-index:60;background:#fff;color:#222;display:none;flex-direction:column}
 .sv.show{display:flex}
 .sv .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:#2b2f38;color:#fff}
 .sv .bar b{font-size:18px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -276,7 +277,10 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 @media print{
   .sv .osh{display:none}
   @page{size:A4;margin:12mm}
-  html,body{background:#fff}body::before,.wrap,.tabs,.join,.toast,.sheet,.sv .bar,.sv .jump,.sv .cpy{display:none!important}
+  html,body{background:#fff!important;color-scheme:only light}
+  .sv th,.sv .os th,.sv .four th{background:none!important;color:#000!important;font-weight:700}
+  .sv td,.sv h4,.sv li,.sv .wt{color:#000}
+  body::before,.wrap,.tabs,.join,.toast,.sheet,.sv .bar,.sv .jump,.sv .cpy{display:none!important}
   .sv.show{position:static;display:block}.sv .body{overflow:visible;padding:0}
   .sv .pg{max-width:none;margin:0 0 5mm;break-inside:avoid}.sv .pg.brk{break-before:page}
   .sv td,.sv th{font-size:11pt;padding:1.6mm 2.5mm}.sv .os td,.sv .os th{font-size:9pt}.sv .four td,.sv .four th{font-size:10pt;padding:2.2mm 2.5mm}
