@@ -430,6 +430,15 @@ const edits = JSON.parse(localStorage.getItem('jv_edits') || '{}');
 let showSkipped = false;
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+/* ---------- 새 화면이 올라오면 저절로 바꿈 (3분마다, 창을 다시 볼 때). 서류를 보거나 글을 쓰는 중이면 끝난 뒤에 ---------- */
+const APPV = 'jarvis-v17';     // sw.js 의 VERSION 과 같게
+let upChk = false;
+async function checkNew(){ if (upChk) return; upChk = true;
+  try { const t = await (await fetch('sw.js?t=' + Date.now(), {cache: 'no-store'})).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1];
+    const a = document.activeElement, busy = document.querySelector('.sv.show,.sheet.show') || (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) || CCB || AS.busy;
+    if (v && v !== APPV && !busy && sessionStorage.getItem('jv_up') !== v) { sessionStorage.setItem('jv_up', v); sessionStorage.setItem('jv_tab', (document.querySelector('.tabs .on') || {dataset: {}}).dataset.p || 'home'); location.reload(); } } catch {}
+  upChk = false; }
+setInterval(checkNew, 180000); document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNew(); });
 
 /* ---------- 탭 ---------- */
 function go(p){ document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.id === 'p-' + p));
@@ -438,6 +447,7 @@ function go(p){ document.querySelectorAll('.page').forEach(x => x.classList.togg
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => go(b.dataset.p));
 $('op-i').onclick = () => go('inq');
 $('reload').onclick = () => location.reload();
+{ const t = sessionStorage.getItem('jv_tab'); if (t) { sessionStorage.removeItem('jv_tab'); setTimeout(() => go(t), 0); } }
 
 function toast(m, ms = 2600){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); }
 function sheet(html){ $('sheetIn').innerHTML = html; $('sheet').classList.add('show'); }
