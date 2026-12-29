@@ -248,17 +248,15 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 .sv .bar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:#2b2f38;color:#fff}
 .sv .bar b{font-size:18px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sv .bar button{min-height:46px;padding:0 14px;font-size:16px;font-weight:700;border:1px solid rgba(255,255,255,.4)}
-.sv .jump{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid #d3d6de}
-.sv .jump button{min-height:50px;font-size:14px;line-height:1.25;border-right:1px solid #d3d6de;color:#333;padding:2px}
+.sv .jump{display:grid;grid-template-columns:repeat(2,1fr);border-bottom:1px solid #d3d6de}
+.sv .jump button{min-height:50px;font-size:16px;font-weight:700;line-height:1.25;border-right:1px solid #d3d6de;color:#333;padding:2px}
 .sv .body{flex:1;overflow:auto;padding:14px 14px 60px;-webkit-overflow-scrolling:touch}
 .sv .pg{max-width:860px;margin:0 auto 30px}
-.sv .gt{background:#5bc750;color:#fff;font-size:18px;font-weight:700;padding:11px 14px}
 .sv .wt{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:12px 0 10px;border-top:3px solid #2b2f38}
 .sv .wt span:last-child{font-weight:700}
 .sv table{width:100%;border-collapse:collapse;table-layout:fixed}
 .sv td,.sv th{border:1px solid #d3d6de;padding:11px 12px;font-size:17px;line-height:1.45;text-align:left;font-weight:400;overflow-wrap:anywhere;white-space:pre-line;vertical-align:middle}
 .sv th{background:#f3f5fa;color:#555;width:30%}
-.sv .kv.big td{font-size:18px}
 .sv a{color:#1f62b5;text-decoration:underline}
 .sv h4{font-size:18px;margin:18px 0 8px}
 .sv .four td,.sv .four th{font-size:14px;padding:9px 8px}
@@ -271,7 +269,9 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 .sv .cpy{width:100%;min-height:52px;font-size:17px;font-weight:700;border:1px solid #1a8fc8;color:#0d6d9c;margin-top:10px}
 .sv .chk{border:2px solid #d33;color:#a11;padding:10px 12px;font-size:16px;line-height:1.5;margin:0 auto 14px;max-width:860px}
 @media (min-width:680px){.sv .os td,.sv .os th{font-size:15px;padding:10px 8px}.sv .four td,.sv .four th{font-size:16px;padding:11px 12px}}
+.sv .osh{font-size:14px;color:#777;margin-bottom:6px}@media (min-width:640px){.sv .osh{display:none}}
 @media print{
+  .sv .osh{display:none}
   @page{size:A4;margin:12mm}
   html,body{background:#fff}body::before,.wrap,.tabs,.join,.toast,.sheet,.sv .bar,.sv .jump,.sv .cpy{display:none!important}
   .sv.show{position:static;display:block}.sv .body{overflow:visible;padding:0}
@@ -389,7 +389,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 
 <div class="sv" id="sv">
   <div class="bar"><b id="svT"></b><button id="svP">인쇄</button><button id="svX">닫기</button></div>
-  <div class="jump" id="svJ"><button data-n="1">기본<br>정보</button><button data-n="2">상품<br>정보</button><button data-n="3">배송<br>정보</button><button data-n="4">주문서</button><button data-n="5">스토어<br>센터</button></div>
+  <div class="jump" id="svJ"><button data-n="1">1. 주문서 출력</button><button data-n="2">2. 스마트스토어센터</button></div>
   <div class="body" id="svB"></div>
 </div>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
@@ -556,7 +556,7 @@ function drawOrders(){
       <div class="o">${esc(o.option)} · ${o.quantity || 0}개 <span class="tag ${cls}">${esc(s)}</span></div><div class="tm">${esc(o.time)}</div>${pLine(pz[i])}</div>`; }).join('');
 }
 
-/* ---------- 주문 서류 (안 보낸 주문, 5장을 한 화면에) ---------- */
+/* ---------- 주문 서류 (안 보낸 주문, 주문서 출력 + 스마트스토어센터 2장을 한 화면에) ---------- */
 let SHEETS = null, SVID = null;
 const sheetsOf = () => (SHEETS && SHEETS.orders) || [];
 const telA = t => t ? `<a href="tel:${esc(String(t).replace(/[^0-9+]/g, ''))}">${esc(t)}</a>` : '';
@@ -574,29 +574,21 @@ $('dayBody').onclick = e => { const b = e.target.closest('[data-id]'); if (b) op
 function sheetFor(r){ if (r.state !== '안 보냄') return null; const at = r.at.replace(/-/g, '.');
   const m = sheetsOf().filter(o => o.orderDate.slice(0, 16) === at && o.item === r.item); return m.length === 1 ? m[0].id : null; }
 function svHtml(o){
-  const kv = rows => `<table class="kv">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>`;
   const four = rows => `<table class="four">${rows.map(r => r.length === 2 ? `<tr><th>${r[0]}</th><td colspan="3">${r[1]}</td></tr>` : `<tr><th>${r[0]}</th><td>${r[1]}</td><th>${r[2]}</th><td>${r[3]}</td></tr>`).join('')}</table>`;
   const zip = o.zip ? `(${o.zip}) ` : '', E = k => esc(o[k]), A2 = esc(zip + o.base + (o.detail ? '\n' + o.detail : '')), A1 = esc((zip + o.base + ' ' + o.detail).trim());
   return (o.check.length ? `<div class="chk"><b>확인 필요</b>${o.check.map(c => '<br>· ' + esc(c)).join('')}</div>` : '') +
-  `<div class="pg" id="sv1"><div class="gt">주문 기본정보</div>${kv([['상품주문번호', `<b>${E('id')}</b>`], ['판매채널', '스마트스토어'], ['주문번호', E('orderId')], ['주문일', E('orderDate')],
-      ['구매자명', E('buyer') + (o.buyerId ? `(${E('buyerId')})` : '')], ['구매자 연락처', telA(o.buyerTel)], ['상품주문상태', E('status')], ['구독유형', ''], ['클레임', E('claim') || '-'], ['구매확정연장상태', '']])}</div>
-  <div class="pg" id="sv2"><div class="gt">주문 상품정보</div>${kv([['상품명', E('productName')], ['판매자 상품코드', E('sellerCode')], ['옵션정보', `<b>${E('option')}</b>`], ['상품종류', E('productClass')], ['주문수량', `<b>${E('qty')}</b>`],
-      ['옵션가격', E('optionPrice')], ['상품가격', E('first')], ['상품별 할인액', E('disc')], ['판매자 부담 할인액', E('sellerDisc')], ['상품별 총 주문금액', `<b>${E('pay')}</b>`]])}</div>
-  <div class="pg brk" id="sv3"><div class="gt">배송정보</div>${kv([['수취인명', `<b>${E('recv')}</b>`], ['배송지 주소', `<b>${A2}</b>`], ['연락처1', `<b>${telA(o.tel1)}</b>`], ['연락처2', telA(o.tel2)], ['배송메시지', E('memo')],
-      ['배송방법', E('deliveryMethod')], ['오늘출발 여부', ''], ['발송기한', E('due')], ['발주확인일', E('placed')]])}
-      <button class="cpy" data-cp="1">받는 분 이름·전화·주소 복사</button></div>
-  <div class="pg" id="sv4"><div class="wt"><span>${E('made')}</span><span>주문서 출력</span></div>
+  `<div class="pg" id="sv1"><div class="wt"><span>${E('made')}</span><span>주문서 출력</span></div>
     <ul><li>· 선택하신 1개 주문건의 주문서를 출력합니다.</li><li>· 전체 수량이 모두 취소요청된 주문건은 주문서 출력에서 제외됩니다.</li><li>· 일부 수량이 취소요청된 주문건은 취소요청 수량을 제외한 수량으로 출력됩니다.</li></ul>
-    <div class="osw"><table class="os"><colgroup><col style="width:7%"><col style="width:21%"><col style="width:37%"><col style="width:15%"><col style="width:20%"></colgroup>
+    <div class="osh">표를 옆으로 밀면 연락처까지 보입니다 →</div><div class="osw"><table class="os"><colgroup><col style="width:7%"><col style="width:21%"><col style="width:37%"><col style="width:15%"><col style="width:20%"></colgroup>
     <tr><th rowspan="2">번호</th><th>주문번호\n주문일</th><th>상품번호/상품명(상품주문번호)\n<em>옵션</em>/사은품/개인통관고유부호</th><th>상품금액\n(수량)</th><th>배송방법\n(구매자요청)/배송비</th></tr>
     <tr><th>수취인\n(구매자명)</th><th colspan="2">배송지 주소\n(배송<em>메모</em>/배송희망일)</th><th>수취인 연락처\n(구매자 연락처)</th></tr>
     <tr><td rowspan="2">1</td><td><u>${E('orderId')}</u>\n${E('orderDate')}</td><td class="l">${o.productNo ? E('productNo') + ' / ' : ''}${E('productName')}\n(${E('id')})${o.option ? `\n<em>옵션 :</em> ${E('option')}` : ''}</td><td>${E('pay')}\n(${E('qty')})</td><td>${E('deliveryMethod')}\n()</td></tr>
     <tr><td>${E('recv')}\n(${E('buyer')})</td><td colspan="2" class="l">${A2}\n<em>메모 :</em> ${E('memo')}</td><td>${E('tel1')}\n(${E('buyerTel')})</td></tr></table></div></div>
-  <div class="pg brk" id="sv5"><div class="wt"><span>${E('made')}</span><span>네이버 스마트스토어센터</span></div>
+  <div class="pg brk" id="sv2"><div class="wt"><span>${E('made')}</span><span>네이버 스마트스토어센터</span></div>
     ${four([['구매자명', E('buyer'), '구매자ID', E('buyerId')], ['옵션', E('option')], ['주문수량', E('qty'), '초기주문수량', E('initQty')], ['최종 상품금액\n(최초 상품금액)', E('pay') + (o.first ? `\n(${E('first')})` : ''), '상품별 할인액', E('disc')]])}
     <h4>배송 정보</h4>${four([['발송지연사유', E('delayReason'), '당일발송여부', ''], ['발송기한', E('due'), '예약구매여부', 'N'], ['발송처리일', E('sent'), '발주확인일', E('placed')], ['최초 집화처리일시', '', '최종 집화처리일시', ''],
       ['배송방법', E('deliveryMethod'), '배송완료일', ''], ['출하일시', E('due'), '배송속성', ''], ['택배사', E('company'), '배송상세상태', ''], ['구매확정일', '', '송장번호', E('tracking')], ['오류송장등록사유', '', '오류송장등록일', ''], ['개인통관고유부호', '']])}
-    <h4>배송지 정보</h4>${four([['수취인명', E('recv')], ['연락처1', E('tel1'), '연락처2', E('tel2')], ['배송지', A1], ['배송메모', E('memo')]])}</div>`;
+    <h4>배송지 정보</h4>${four([['수취인명', E('recv')], ['연락처1', telA(o.tel1), '연락처2', telA(o.tel2)], ['배송지', A1], ['배송메모', E('memo')]])}<button class="cpy" data-cp="1">받는 분 이름·전화·주소 복사</button></div>`;
 }
 function openSv(id){ const o = sheetsOf().find(x => x.id === id); if (!o) return;
   if (!SVID) history.pushState({sv: 1}, ''); SVID = id;
