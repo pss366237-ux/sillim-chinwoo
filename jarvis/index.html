@@ -252,6 +252,13 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 .asv button{min-height:48px;padding:0 16px;font-size:16px;font-weight:700;border:1px solid var(--amber);color:var(--amber);background:none}.asv.off button{background:var(--amber);color:#1b1000}
 .btg{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (min-width:680px){.btg{grid-template-columns:repeat(4,1fr)}}
 .btg button{min-height:74px;padding:10px;border:1px solid var(--amber);background:linear-gradient(90deg,rgba(255,184,77,.12),rgba(255,184,77,.02));color:#fff;font-size:19px;font-weight:700;line-height:1.35}
+.mr{border-bottom:1px solid var(--line);scroll-margin-top:84px}#mthPanel{scroll-margin-top:84px}.mr .mn,.mr .mc,.mr .ma{white-space:nowrap}.mr>button{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:baseline;width:100%;text-align:left;padding:14px 4px;min-height:64px;background:none;border:0;color:var(--txt);cursor:pointer}
+.mr .mn{font-size:20px;font-weight:700;color:#fff}.mr .mc{font-size:19px;color:#5cc8ff;font-weight:700}.mr .ma{font-size:21px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+.mr .mb{grid-column:1/-1;height:6px;background:rgba(95,220,255,.1);display:block}.mr .mb u{display:block;height:100%;background:linear-gradient(90deg,#2bb7ee,#5fdcff)}.mr .ms{grid-column:1/-1;font-size:14.5px;color:var(--txt2);line-height:1.5}.mr .ms em{font-style:normal;color:var(--amber)}
+.mr.on>button{background:rgba(95,220,255,.07)}.ml{padding:0 4px 14px}.ml h4{font-size:16px;color:var(--amber);margin:14px 0 4px;font-weight:700}
+.mo{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid rgba(95,220,255,.08);font-size:18px}.mo b{color:#5cc8ff;font-size:16px}.mo span{color:#fff}.mo span i{font-style:normal;color:var(--amber)}.mo small{display:block;font-size:14px;color:var(--txt2)}.mo em{font-style:normal;font-variant-numeric:tabular-nums}.mo.no{opacity:.5}.mo.no span,.mo.no em{text-decoration:line-through}
+@media (max-width:520px){.mr>button .mn{font-size:18px}.mr>button .mc{font-size:17px}.mr>button .ma{font-size:18px}.mr>button{gap:4px 8px}}
+.shs{margin:18px 0 8px;font-size:16px;color:var(--txt2)}.sho.snt{opacity:.82;border-color:rgba(127,166,184,.4);background:rgba(127,166,184,.07)}
 .btg .bx{display:grid;gap:6px}.btg .bx .bc{min-height:50px;border-color:#5cc8ff;background:#5cc8ff;color:#02121c}.btg .bx.cok .bc{background:#1d8f5e;border-color:#2fd08c;color:#fff}.btg .bx.cok button:first-child{border-color:#2fd08c;background:linear-gradient(90deg,rgba(47,208,140,.34),rgba(47,208,140,.12))}
 .btg button small{display:block;font-size:14px;font-weight:400;color:var(--txt2)}.btg button:disabled{opacity:.4}
 .btn1{font-size:15px;color:#ffd9a0;line-height:1.5;margin-top:10px}
@@ -367,6 +374,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
       <div class="ph"><h2>ORDERS</h2><span>낮 12시에 하루가 바뀝니다</span></div>
       <div class="dgs" id="dayBody"></div>
     </div>
+    <div class="panel" id="mthPanel" style="display:none"><div class="ph"><h2>MONTHLY</h2><span>달별 기록 · 누르면 주문이 다 나옵니다</span></div><div id="mthBody"></div></div>
     <!-- 가격표: 사장님 지시(2026-12-29)로 화면에서만 뺌. 다시 보이려면 SHOW_PRICES 를 true 로 -->
     <div class="panel" id="pricePanel" style="display:none">
       <div class="ph"><h2>PRICE · DISCOUNT</h2><span id="pSub">가격·할인</span></div>
@@ -433,7 +441,7 @@ let showSkipped = false;
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 /* ---------- 새 화면이 올라오면 저절로 바꿈 (3분마다, 창을 다시 볼 때). 서류를 보거나 글을 쓰는 중이면 끝난 뒤에 ---------- */
-const APPV = 'jarvis-v19';     // sw.js 의 VERSION 과 같게
+const APPV = 'jarvis-v20';     // sw.js 의 VERSION 과 같게
 let upChk = false;
 async function checkNew(){ if (upChk) return; upChk = true;
   try { const t = await (await fetch('sw.js?t=' + Date.now(), {cache: 'no-store'})).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1];
@@ -478,7 +486,8 @@ J.start({
     const canSales = me.role === 'owner' || me.sales; $('salesPanel').style.display = canSales ? '' : 'none'; $('chartPanel').style.display = canSales ? '' : 'none';
     J.resumeQueue(onQ); drawSet(); },
   onOps(o){ OPS = o; drawOps(); drawDay(); drawOrders(); },
-  onSales(s){ SALES = s; drawSales(); drawDay(); drawOrders(); },
+  onMonths(m){ MONTHS = m; drawMonths(); },
+  onSales(s){ SALES = s; drawMonths(); drawSales(); drawDay(); drawOrders(); },
   onSheets(s){ SHEETS = s; drawSheets(); if (OPS) drawDay(); autoSave(); },
   onBatch(b){ BATCH = b; drawBatch(); if (BTK && SVID === 'bt') { if (b && b.n) openBt(BTK); else { closeSv(); toast('보낼 주문이 모두 나갔습니다', 4000); } } },
   onPrices(p){ PRICES = p; drawPrices(); },
@@ -595,13 +604,17 @@ function drawOrders(){
 /* ---------- 주문 서류 (안 보낸 주문, 주문서 출력 + 스마트스토어센터 2장을 한 화면에) ---------- */
 let SHEETS = null, SVID = null;
 const sheetsOf = () => (SHEETS && SHEETS.orders) || [];
+const sentOf = () => (SHEETS && SHEETS.sent) || [];      // 보낸 지 사흘 안 된 주문 (다시 보기·인쇄용)
+const allOf = () => [...sheetsOf(), ...sentOf()];
 const telA = t => t ? `<a href="tel:${esc(String(t).replace(/[^0-9+]/g, ''))}">${esc(t)}</a>` : '';
 function drawSheets(){
   const L = sheetsOf(); const nc = L.filter(isCp).length; $('shSub').className = 'cpn'; $('shSub').innerHTML = nc ? `주문 ${L.length}건 · <i>복사함 ${nc}</i> · <b>남음 ${L.length - nc}</b>` : `안 보낸 주문 ${L.length}건`;
   $('sheetsBody').innerHTML = L.length ? L.map(o => `<div class="sho${isCp(o) ? ' cok' : ''}" data-id="${esc(o.id)}"><span class="n">${esc(o.item)} · <span style="white-space:nowrap">${esc(o.qty)}개</span></span>
     <span class="w">${esc(o.recv)} <small>(구매자 ${esc(o.buyer)}) · ${esc(o.orderDate.slice(5, 16))}</small></span><span class="gs"><button class="g">서류 보기</button><button class="g p" data-pr="1">인쇄</button><button class="g c" data-cc="1">${isCp(o) ? '복사함 ✓' : '복사'}</button></span></div>`).join('')
     : '<div class="empty">지금 안 보낸 주문이 없습니다</div>';
-  drawBatch(); if (SVID && SVID !== 'bt' && !L.some(o => o.id === SVID)) { closeSv(); toast('이 주문은 보냈거나 취소되어 목록에서 빠졌습니다', 4000); }
+  const S = sentOf(); if (S.length) $('sheetsBody').innerHTML += `<div class="shs">보낸 주문 ${S.length}건 · 사흘 동안 다시 보고 인쇄할 수 있습니다</div>` + S.map(o => `<div class="sho snt" data-id="${esc(o.id)}"><span class="n">${esc(o.item)} · <span style="white-space:nowrap">${esc(o.qty)}개</span></span>
+    <span class="w">${esc(o.recv)} <small>(구매자 ${esc(o.buyer)}) · ${esc(o.shipped.slice(5).replace('-', '.'))} 보냄</small></span><span class="gs"><button class="g">서류 보기</button><button class="g p" data-pr="1">인쇄</button></span></div>`).join('');
+  drawBatch(); if (SVID && SVID !== 'bt' && !allOf().some(o => o.id === SVID)) { closeSv(); toast('이 주문은 취소되었거나 목록에서 빠졌습니다', 4000); }
 }
 $('sheetsBody').onclick = e => { const b = e.target.closest('.sho'); if (b && e.target.dataset.cc) return copySheet(b.dataset.id, e.target); if (b) e.target.dataset.pr ? printSv(b.dataset.id) : openSv(b.dataset.id); };
 $('op-docs').onclick = () => { go('orders'); };
@@ -626,7 +639,7 @@ function svHtml(o){
       ['배송방법', E('deliveryMethod'), '배송완료일', ''], ['출하일시', E('due'), '배송속성', ''], ['택배사', E('company'), '배송상세상태', ''], ['구매확정일', '', '송장번호', E('tracking')], ['오류송장등록사유', '', '오류송장등록일', ''], ['개인통관고유부호', '']])}
     <h4>배송지 정보</h4>${four([['수취인명', E('recv')], ['연락처1', telA(o.tel1), '연락처2', telA(o.tel2)], ['배송지', A1], ['배송메모', E('memo')]])}<button class="cpy" data-cp="1">받는 분 이름·전화·주소 복사</button></div>`;
 }
-function openSv(id){ const o = sheetsOf().find(x => x.id === id); if (!o) return; $('svC').style.display = 'none';
+function openSv(id){ const o = allOf().find(x => x.id === id); if (!o) return; $('svC').style.display = 'none';
   if (!SVID) history.pushState({sv: 1}, ''); SVID = id;
   BTK = null; $('btPage').textContent = ''; $('svJ').style.display = $('svP').style.display = '';
   $('svT').textContent = `${o.recv} · ${o.item}`; $('svB').innerHTML = svHtml(o); $('sv').classList.add('show'); $('svB').scrollTop = 0; document.body.style.overflow = 'hidden'; }
@@ -638,7 +651,7 @@ function printSv(id){
   openSv(id); if (SVID !== id) return;
   addEventListener('afterprint', () => closeSv(), {once: true}); setTimeout(() => { if (SVID === id) print(); }, 150); }
 async function officePr(id){
-  const o = sheetsOf().find(x => x.id === id); if (!o || PRB[id]) return; PRB[id] = 1;
+  const o = allOf().find(x => x.id === id); if (!o || PRB[id]) return; PRB[id] = 1;
   const say = (h, t, cls, btn) => { sheet(`<h3>${h}</h3><div class="st show ${cls}">${t}</div>` + btn); $('sheetIn').onclick = e => { const a = e.target.dataset.a; if (a) closeSheet(); if (a === 'again') officePr(id); if (a === 'here') { openSv(id); setTimeout(() => print(), 200); } }; };
   const who = `${esc(o.recv)} · ${esc(o.item)}`, OK = '<button class="b send" data-a="ok" style="width:100%;margin-top:14px">확인</button>',
     BAD = '<div class="row2"><button class="b" data-a="here">이 휴대폰에서 인쇄</button><button class="b send" data-a="again">다시 누르기</button></div>';
@@ -655,7 +668,7 @@ function closeSv(back){ if (!SVID) return; SVID = null; $('sv').classList.remove
 addEventListener('popstate', () => closeSv(true));     // 휴대폰 [뒤로] 단추로 닫기
 $('svX').onclick = () => closeSv(); $('svP').onclick = () => isPC() ? print() : officePr(SVID);
 $('svJ').onclick = e => { const b = e.target.closest('button'); if (b) $('sv' + b.dataset.n).scrollIntoView({behavior: 'smooth', block: 'start'}); };
-$('svB').addEventListener('click', e => { if (!e.target.dataset.cp) return; const o = sheetsOf().find(x => x.id === SVID); if (!o) return;
+$('svB').addEventListener('click', e => { if (!e.target.dataset.cp) return; const o = allOf().find(x => x.id === SVID); if (!o) return;
   navigator.clipboard.writeText(`${o.recv}\n${o.tel1}\n${o.zip ? `(${o.zip}) ` : ''}${o.base} ${o.detail}`.trim() + (o.memo ? `\n메모: ${o.memo}` : '')).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다')); });
 
 /* ---------- 사무실 클로드에 넘길 주문 글 (캡처 3장 대신) ---------- */
@@ -721,6 +734,21 @@ async function autoSave(){
   AS.busy = false; drawAs(); if (AS.again) { AS.again = false; autoSave(); } }
 if (AS.can) (async () => { try { AS.dir = await idb('readonly', s => s.get('dir')) || null; AS.ok = !!AS.dir && await AS.dir.queryPermission({mode: 'readwrite'}) === 'granted'; } catch {} drawAs(); autoSave(); })();
 setInterval(() => autoSave(), 60000);
+
+/* ---------- 달별 기록 (1번 PC 의 월별장부. 지우지 않음) ---------- */
+let MONTHS = null, MOPEN = null;
+const mAmt = m => ((SALES || {}).months || {})[m] || null;
+function drawMonths(){
+  const L = (MONTHS && MONTHS.months) || []; $('mthPanel').style.display = L.length ? '' : 'none'; if (!L.length) return;
+  const see = L.some(g => mAmt(g.m)), max = Math.max(...L.map(g => see ? (mAmt(g.m) || {a: 0}).a : g.n), 1), tip = m => `${m.slice(0, 4)}년 ${+m.slice(5)}월`;
+  $('mthBody').innerHTML = L.map(g => { const A = mAmt(g.m), on = MOPEN === g.m, z = Object.entries(g.size || {}).map(([k, v]) => `${k} ${v}`).join(' · ');
+    return `<div class="mr${on ? ' on' : ''}"><button data-m="${esc(g.m)}"><span class="mn">${tip(g.m)}</span><span class="mc">${g.n}건</span><span class="ma">${A ? won(A.a) + '원' : ''}</span>
+      <i class="mb"><u style="width:${Math.round((A && see ? A.a : g.n) / max * 100)}%"></u></i><span class="ms">${z}${g.x ? ` · 취소·반품 ${g.x}` : ''}${A && g.n ? ` · 1건 평균 ${won(A.a / g.n)}원` : ''}${g.full ? '' : ' · <em>아직 채우는 중</em>'}</span></button>${on ? mRows(g, A) : ''}</div>`; }).join(''); }
+function mRows(g, A){ const ok = A && A.rows && A.rows.length === g.rows.length; let day = '', no = g.n;
+  return '<div class="ml">' + g.rows.map((r, i) => { const d = r[0].slice(0, 10), w = '일월화수목금토'[new Date(d + 'T00:00').getDay()], h = d === day ? '' : `<h4>${+d.slice(5, 7)}월 ${+d.slice(8)}일 (${w})</h4>`; day = d;
+    return `${h}<div class="mo${r[5] ? ' no' : ''}"><b>${r[5] ? '-' : no--}</b><span>${esc(r[1])}${r[3] > 1 ? ` <i>${r[3]}개</i>` : ''}<small>${r[0].slice(11)} · ${esc(r[4])}${r[2] ? ' · ' + esc(r[2]) : ''}</small></span><em>${ok ? won(A.rows[i]) + '원' : ''}</em></div>`; }).join('') + '</div>'; }
+$('mthBody').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; MOPEN = MOPEN === b.dataset.m ? null : b.dataset.m; drawMonths(); if (MOPEN) $('mthBody').querySelector('.mr.on').scrollIntoView({behavior: 'smooth', block: 'start'}); };
+document.querySelectorAll('.kpis .kpi').forEach((k, i) => { if (i < 2) { k.style.cursor = 'pointer'; k.onclick = () => { const L = (MONTHS && MONTHS.months) || []; if (!L.length) return; MOPEN = L[0].m; drawMonths(); $('mthPanel').scrollIntoView({behavior: 'smooth'}); }; } });
 
 /* ---------- 오늘 보낼 것: 발송 리스트·단체문자·스티커·팩스문서 (1번 PC가 그려 올린 그림) ---------- */
 let BATCH = null, BTK = null, STKNEW = false;
