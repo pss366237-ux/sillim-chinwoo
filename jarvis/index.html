@@ -651,9 +651,27 @@ function claudeText(){ const L = sheetsOf(), v = x => String(x ?? '').trim() || 
     L.map((o, i) => `\n■ ${i + 1}번 주문\n` + [['상품', o.item], ['옵션', o.option], ['수량', o.qty], ['상품명', o.productName], ['상품번호', o.productNo], ['주문번호', o.orderId], ['상품주문번호', o.id], ['주문일시', o.orderDate], ['발주확인일', o.placed], ['발송기한', o.due], ['주문상태', o.status],
       ['구매자', o.buyer], ['구매자ID', o.buyerId], ['구매자 연락처', o.buyerTel], ['받는 분', o.recv], ['연락처1', o.tel1], ['연락처2', o.tel2], ['우편번호', o.zip], ['주소', o.base], ['상세주소', o.detail], ['배송메모', o.memo], ['배송방법', o.deliveryMethod],
       ['최종 상품금액', o.pay], ['최초 상품금액', o.first], ['상품별 할인액', o.disc]].map(([k, x]) => `${k}: ${v(x)}`).join('\n') + (o.check.length ? `\n확인 필요: ${o.check.join(' / ')}` : '')).join('\n') + '\n'; }
-function drawCcp(){ const n = sheetsOf().length; $('ccp').style.display = n ? '' : 'none'; $('ccp').innerHTML = `클로드에 줄 주문 복사 (${n}건)<small>누른 뒤 사무실 방에 붙여 넣으세요</small>`; }
-$('ccp').onclick = async () => { const t = claudeText(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
-  toast(ok ? '복사했습니다. 사무실 방에 붙여 넣어 주세요' : '복사하지 못했습니다', 5000); };
+// 복사는 서류 모양 그대로 그림으로 (한 번에 주문 2건씩 — 더 넣으면 글씨가 작아져 클로드가 잘못 읽을 수 있음)
+let CCI = 0, CCB = false;
+const ccGroups = () => { const L = sheetsOf().filter(o => o.docv), g = []; for (let i = 0; i < L.length; i += 2) g.push(L.slice(i, i + 2)); return g; };
+function drawCcp(){ const n = sheetsOf().length, G = ccGroups(); if (CCI >= G.length) CCI = 0; $('ccp').style.display = n ? '' : 'none'; if (CCB) return;
+  $('ccp').innerHTML = `클로드에 줄 주문서 복사 (${n}건)` + (G.length > 1 ? `<small>${G.length}번에 나눠 복사합니다. 지금 누르면 ${CCI + 1}번째: ${esc(G[CCI].map(o => o.recv).join(', '))}</small>` : '<small>서류 그림으로 복사됩니다. 사무실 방에 붙여 넣으세요</small>'); }
+const loadImg = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+async function sheetPng(L, total){
+  const cols = []; for (const o of L) { const d = await J.orderFiles(o.id); if (!d || !d.files || d.files.length !== 2) throw Error('자료 없음'); cols.push(await Promise.all(d.files.map(async f => { const im = await loadImg('data:image/jpeg;base64,' + f.jpg);
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(im, 0, 0); const px = x.getImageData(0, 0, c.width, c.height).data; let y = c.height - 1;   // 아래 빈 종이는 잘라 냄
+    for (; y > 200; y--) { let hit = false; for (let i = y * c.width * 4, e = i + c.width * 4; i < e; i += 12) if (px[i] + px[i + 1] + px[i + 2] < 600) { hit = true; break; } if (hit) break; } return {im, h: Math.min(im.height, y + 40)}; }))); }
+  const W = Math.max(...cols.flat().map(p => p.im.width)), top = 90, H = top + Math.max(...cols.map(c => c.reduce((a, p) => a + p.h + 10, 0))), cv = document.createElement('canvas'); cv.width = W * cols.length + 20 * (cols.length - 1); cv.height = H;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, H); g.fillStyle = '#111'; g.font = '700 30px "Noto Sans KR","Malgun Gothic",sans-serif'; g.fillText('[자비스 주문 자료] 안 보낸 주문 ' + total + '건 중 ' + L.length + '건', 40, 48);
+  g.font = '24px "Noto Sans KR","Malgun Gothic",sans-serif'; g.fillText('늘 하던 작업을 해 주세요. 이미 처리한 상품주문번호는 다시 만들지 않기', 40, 82);
+  cols.forEach((c, i) => { let y = top; const x = i * (W + 20); if (i) { g.fillStyle = '#999'; g.fillRect(x - 12, top, 3, H - top); } c.forEach((p, k) => { if (k) { g.fillStyle = '#999'; g.fillRect(x + 40, y, W - 80, 2); y += 8; } g.drawImage(p.im, 0, 0, p.im.width, p.h, x, y, p.im.width, p.h); y += p.h + 2; }); });
+  return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(Error('그림')), 'image/png')); }
+$('ccp').onclick = async () => { if (CCB) return; const G = ccGroups(), L = G[CCI]; if (!L) { toast('서류가 아직 올라오는 중입니다. 10분 뒤 다시 눌러 주세요', 5000); return; }
+  CCB = true; $('ccp').innerHTML = '복사하는 중…<small>잠깐만 기다려 주세요</small>';
+  try { await navigator.clipboard.write([new ClipboardItem({'image/png': sheetPng(L, sheetsOf().length)})]); if (G.length > 1) CCI = (CCI + 1) % G.length;
+    toast(G.length > 1 && CCI ? '복사했습니다. 붙여 넣은 뒤 이 단추를 한 번 더 눌러 주세요' : '서류 그림을 복사했습니다. 사무실 방에 붙여 넣어 주세요', 6000); }
+  catch (e) { toast('그림을 복사하지 못했습니다. 한 번 더 눌러 주세요', 5000); }
+  CCB = false; drawCcp(); };
 
 /* ---------- 서류 2장 자동 저장 (컴퓨터 크롬 전용): 새 서류가 오면 고른 폴더의 '자비스 주문서류\\날짜' 에 바로 저장 ---------- */
 const AS = {can: 'showDirectoryPicker' in window && matchMedia('(pointer:fine)').matches, dir: null, ok: false, busy: false, again: false, last: '', err: ''};
