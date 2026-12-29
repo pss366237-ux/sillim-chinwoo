@@ -37,6 +37,7 @@ function listen() {
   }
   unsubs.push(onSnapshot(doc(db, 'jarvisData', 'inquiries'), s => { const d = s.data(); if (d) H.onInquiries?.(parse(d.json) || {}, d.at); }, err));
   unsubs.push(onSnapshot(doc(db, 'jarvisData', 'sheets'), s => { const d = s.data(); H.onSheets?.(d ? parse(d.json) || {} : {}, d?.at); }, err));   // 안 보낸 주문 서류
+  unsubs.push(onSnapshot(doc(db, 'jarvisData', 'batch'), s => { const d = s.data(); H.onBatch?.(d ? parse(d.json) || {} : {}, d?.at); }, err));   // 발송 리스트·스티커·팩스문서
   unsubs.push(onSnapshot(doc(db, 'jarvisData', 'prices'), s => { const d = s.data(); if (d) H.onPrices?.(parse(d.json) || {}, d.at); }, err));
   unsubs.push(onSnapshot(doc(db, 'jarvisMembers', uid), s => {          // 사장님이 '매출 보기'를 바꾸거나 내보내면 바로 반영
     if (!s.exists()) { me = null; stopAll(); H.onNeedCode?.('removed'); return; }

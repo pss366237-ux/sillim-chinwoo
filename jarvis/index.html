@@ -245,6 +245,14 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 .sho .g,.dord .see .g{background:none;border:1px solid var(--amber);color:var(--amber);font-weight:700;font-size:16px;min-height:50px;padding:0 14px;white-space:nowrap}
 .sho .g.p,.dord .see .g.p{background:var(--amber);color:#1b1000;min-width:72px}
 @media (max-width:520px){.sho .n,.sho .w{grid-column:1/-1}.sho .gs{grid-row:auto;grid-column:1/-1;margin-top:8px}.sho .gs .g{flex:1}}
+.btg{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (min-width:680px){.btg{grid-template-columns:repeat(4,1fr)}}
+.btg button{min-height:74px;padding:10px;border:1px solid var(--amber);background:linear-gradient(90deg,rgba(255,184,77,.12),rgba(255,184,77,.02));color:#fff;font-size:19px;font-weight:700;line-height:1.35}
+.btg button small{display:block;font-size:14px;font-weight:400;color:var(--txt2)}.btg button:disabled{opacity:.4}
+.btn1{font-size:15px;color:#ffd9a0;line-height:1.5;margin-top:10px}
+.sv .bt img{width:100%;display:block;border:1px solid #d3d6de;margin-bottom:14px}.sv .bt p{font-size:16px;line-height:1.55;margin:0 0 12px}
+.sv .bt table{margin-top:14px}.sv .bt .sms{display:block;text-align:center;background:#1a8fc8;color:#fff;text-decoration:none;font-size:19px;font-weight:700;padding:16px;margin-bottom:10px}
+.sv .bt .nums{font-size:15px;line-height:1.6;background:#f3f5fa;padding:12px;word-break:break-all;user-select:all}
+.sv .bt .tw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.sv .bt .tw button{min-height:52px;border:1px solid #1a8fc8;color:#0d6d9c;font-size:16px;font-weight:700}.sv .bt .tw .on{background:#1a8fc8;color:#fff}
 .dord.tap,.op.tap{cursor:pointer}
 .dord .see{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}
 .sv{color-scheme:only light;position:fixed;inset:0;z-index:60;background:#fff;color:#222;display:none;flex-direction:column}
@@ -285,6 +293,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
   .sv .pg{max-width:none;margin:0 0 5mm;break-inside:avoid}.sv .pg.brk{break-before:page}
   .sv td,.sv th{font-size:11pt;padding:1.6mm 2.5mm}.sv .os td,.sv .os th{font-size:9pt}.sv .four td,.sv .four th{font-size:10pt;padding:2.2mm 2.5mm}
   .sv .osw{overflow:visible}.sv .os{min-width:0}
+  .sv .bt p,.sv .bt .tw{display:none!important}.sv .bt{margin:0!important}.sv .bt img{border:0;margin:0;width:100%;break-after:page;break-inside:avoid}.sv .bt img:last-of-type{break-after:auto}
   .sv a{color:#222;text-decoration:none}.sv *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -362,6 +371,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
   <!-- 주문 -->
   <section class="page" id="p-orders">
     <div class="panel"><div class="ph"><h2>ORDER SHEETS</h2><span id="shSub">안 보낸 주문</span></div><div class="shl" id="sheetsBody"><div class="empty">자료를 기다리는 중입니다</div></div></div>
+    <div class="panel"><div class="ph"><h2>SHIPPING</h2><span id="btSub">오늘 보낼 것</span></div><div id="btBody"><div class="empty">자료를 기다리는 중입니다</div></div></div>
     <div class="panel"><div class="ph"><h2>LIVE ORDERS</h2><span id="ordSub">최근 주문</span></div><div id="orders"></div></div>
   </section>
 
@@ -399,6 +409,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
   <div class="jump" id="svJ"><button data-n="1">1. 주문서 출력</button><button data-n="2">2. 스마트스토어센터</button></div>
   <div class="body" id="svB"></div>
 </div>
+<style id="btPage"></style>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -441,7 +452,7 @@ drawCode();
 /* ---------- 데이터 ---------- */
 J.start({
   onNeedCode(why){
-    $('join').classList.add('show'); $('app').style.display = 'none'; $('tabs').style.display = 'none'; SHEETS = null; closeSv();
+    $('join').classList.add('show'); $('app').style.display = 'none'; $('tabs').style.display = 'none'; SHEETS = null; BATCH = null; closeSv();
     if (why === 'removed') $('joinLead').innerHTML = '이 휴대폰 연결이 해제됐습니다.<br>새 초대 번호를 받아 주세요.';
     const c = J.codeFromLink(); if (c) { code = c; drawCode(); $('joinLead').innerHTML = '초대 번호가 들어 있습니다.<br><b>[연결하기]</b>만 눌러 주세요.'; }
   },
@@ -452,6 +463,7 @@ J.start({
   onOps(o){ OPS = o; drawOps(); drawDay(); drawOrders(); },
   onSales(s){ SALES = s; drawSales(); drawDay(); drawOrders(); },
   onSheets(s){ SHEETS = s; drawSheets(); if (OPS) drawDay(); },
+  onBatch(b){ BATCH = b; drawBatch(); if (BTK && SVID === 'bt') { if (b && b.n) openBt(BTK); else { closeSv(); toast('보낼 주문이 모두 나갔습니다', 4000); } } },
   onPrices(p){ PRICES = p; drawPrices(); },
   onInquiries(q){ INQ = q; for (const it of q.items || []) if (it.status === 'sent' && pend[it.key]) pend[it.key] = {status: '보냄', msg: ''}; drawInq(); },
   onError(e){ const a = $('alert'); a.className = 'alert show'; a.textContent = e === 'permission-denied' ? '볼 권한이 없습니다. 사장님께 초대 번호를 다시 받아 주세요.' : '연결 오류: ' + e; },
@@ -572,7 +584,7 @@ function drawSheets(){
   $('sheetsBody').innerHTML = L.length ? L.map(o => `<div class="sho" data-id="${esc(o.id)}"><span class="n">${esc(o.item)} · <span style="white-space:nowrap">${esc(o.qty)}개</span></span>
     <span class="w">${esc(o.recv)} <small>(구매자 ${esc(o.buyer)}) · ${esc(o.orderDate.slice(5, 16))}</small></span><span class="gs"><button class="g">서류 보기</button><button class="g p" data-pr="1">인쇄</button></span></div>`).join('')
     : '<div class="empty">지금 안 보낸 주문이 없습니다</div>';
-  if (SVID && !L.some(o => o.id === SVID)) { closeSv(); toast('이 주문은 보냈거나 취소되어 목록에서 빠졌습니다', 4000); }
+  drawBatch(); if (SVID && SVID !== 'bt' && !L.some(o => o.id === SVID)) { closeSv(); toast('이 주문은 보냈거나 취소되어 목록에서 빠졌습니다', 4000); }
 }
 $('sheetsBody').onclick = e => { const b = e.target.closest('.sho'); if (b) e.target.dataset.pr ? printSv(b.dataset.id) : openSv(b.dataset.id); };
 $('op-docs').onclick = () => { go('orders'); };
@@ -599,6 +611,7 @@ function svHtml(o){
 }
 function openSv(id){ const o = sheetsOf().find(x => x.id === id); if (!o) return;
   if (!SVID) history.pushState({sv: 1}, ''); SVID = id;
+  BTK = null; $('btPage').textContent = ''; $('svJ').style.display = $('svP').style.display = '';
   $('svT').textContent = `${o.recv} · ${o.item}`; $('svB').innerHTML = svHtml(o); $('sv').classList.add('show'); $('svB').scrollTop = 0; document.body.style.overflow = 'hidden'; }
 // [인쇄]: 휴대폰은 사무실 1번 컴퓨터가 프린터로 바로 뽑고, 컴퓨터는 그 컴퓨터의 인쇄 창을 엶
 const isPC = () => matchMedia('(pointer:fine)').matches;
@@ -627,6 +640,35 @@ $('svX').onclick = () => closeSv(); $('svP').onclick = () => isPC() ? print() : 
 $('svJ').onclick = e => { const b = e.target.closest('button'); if (b) $('sv' + b.dataset.n).scrollIntoView({behavior: 'smooth', block: 'start'}); };
 $('svB').addEventListener('click', e => { if (!e.target.dataset.cp) return; const o = sheetsOf().find(x => x.id === SVID); if (!o) return;
   navigator.clipboard.writeText(`${o.recv}\n${o.tel1}\n${o.zip ? `(${o.zip}) ` : ''}${o.base} ${o.detail}`.trim() + (o.memo ? `\n메모: ${o.memo}` : '')).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다')); });
+
+/* ---------- 오늘 보낼 것: 발송 리스트·단체문자·스티커·팩스문서 (1번 PC가 그려 올린 그림) ---------- */
+let BATCH = null, BTK = null, STKNEW = false;
+const smsTo = () => sheetsOf().filter(o => !/^(방묘창|부품)/.test(o.item) && o.tel1);     // 방묘창·부품 손님은 단체문자에서 뺌
+function drawBatch(){
+  const b = BATCH || {}, n = b.n || 0; $('btSub').textContent = n ? `오늘 보낼 것 ${n}건` : '오늘 보낼 것';
+  if (!n) { $('btBody').innerHTML = '<div class="empty">지금 보낼 주문이 없습니다</div>'; return; }
+  const c = (k, t, s, on) => `<button data-b="${k}"${on ? '' : ' disabled'}>${t}<small>${s}</small></button>`, m = smsTo().length;
+  $('btBody').innerHTML = `<div class="btg">${c('list', '발송 리스트', n + '건', b.list?.length)}${c('sms', '단체문자', m + '명', m)}${c('stk', '스티커', (n - b.held) + '건', b.stk?.length)}${c('fax', '팩스문서', (n - b.held) + '건', b.fax?.length)}</div>` +
+    (b.held ? `<div class="btn1">확인할 것이 있는 주문 ${b.held}건은 스티커와 팩스문서에서 빠져 있습니다. 위 [서류 보기]에서 확인해 주세요.</div>` : '') + (b.cut ? '<div class="btn1">주문이 많아 일부는 1번 컴퓨터의 주문서류 폴더에만 있습니다.</div>' : '');
+}
+$('btBody').onclick = e => { const b = e.target.closest('[data-b]'); if (b && !b.disabled) openBt(b.dataset.b); };
+function btHtml(k){
+  const b = BATCH, im = a => (a || []).map(x => `<img src="${esc(x)}" alt="">`).join('');
+  if (k === 'sms') { const L = smsTo(), T = [...new Set(L.map(o => o.tel1.replace(/[^0-9]/g, '')))];
+    return `<p>오늘 발송하는 펫도어 손님 ${L.length}명입니다.</p><a class="sms" href="sms:${T.join(',')}">단체문자 열기 (${T.length}명)</a><p>컴퓨터이거나 안 열리면 아래 번호를 복사해서 받는 사람 칸에 붙여 넣으세요.</p><div class="nums">${T.join(',')}</div><button class="cpy" data-cn="${T.join(',')}">번호 모두 복사</button>
+      <table><tr><th>이름</th><th>번호</th></tr>${L.map(o => `<tr><td>${esc(o.recv)}</td><td>${telA(o.tel1)}</td></tr>`).join('')}</table>`; }
+  if (k === 'stk') return `<div class="tw"><button data-sn="0" class="${STKNEW ? '' : 'on'}">쓰던 용지 (글씨만)</button><button data-sn="1" class="${STKNEW ? 'on' : ''}">새 용지 (로고까지)</button></div><p>맨 아래 오른쪽 칸부터 채웁니다. 인쇄 창에서 용지 종류는 <b>기타 특수 용지</b>, 배율은 <b>100%</b>로 해 주세요.</p>` + im(STKNEW ? b.stkNew : b.stk);
+  return im(b[k]);
+}
+const BTN = {list: '발송 리스트', sms: '단체문자', stk: '스티커', fax: '팩스문서'};
+function openBt(k){ if (!SVID) history.pushState({sv: 1}, ''); SVID = 'bt'; BTK = k; $('svT').textContent = BTN[k]; $('svJ').style.display = 'none';
+  $('svP').style.display = isPC() && k !== 'sms' ? '' : 'none';
+  $('svB').innerHTML = `<div class="pg bt">${(k === 'fax' || k === 'stk') && !isPC() ? '<p><b>인쇄는 컴퓨터의 자비스에서 해 주세요.</b></p>' : ''}${btHtml(k)}</div>`;
+  $('btPage').textContent = `@media print{@page{size:A4 ${k === 'fax' ? 'landscape' : 'portrait'};margin:${k === 'list' ? '12mm' : '0'}}${k === 'list' ? '' : `.sv .bt img{width:${k === 'fax' ? 297 : 210}mm!important;height:${k === 'fax' ? 209.8 : 296.8}mm!important}`}}`;
+  $('sv').classList.add('show'); $('svB').scrollTop = 0; document.body.style.overflow = 'hidden'; }
+$('svB').addEventListener('click', e => { const d = e.target.dataset;
+  if (d.sn) { STKNEW = d.sn === '1'; openBt('stk'); }
+  if (d.cn) navigator.clipboard.writeText(d.cn).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다')); });
 
 /* ---------- 가격·할인 (PC가 1시간마다 받음, 조회만) ---------- */
 const SHOW_PRICES = false;
