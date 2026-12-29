@@ -141,7 +141,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 .page{display:none}.page.on{display:block}
 
 /* 시트·토스트 */
-.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+.sheet{position:fixed;inset:0;z-index:65;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
 .sheet.show{display:flex}
 .sheet .in{width:100%;max-width:640px;background:#071622;border-top:2px solid var(--cyan);padding:20px 18px calc(20px + var(--safe-b));max-height:88vh;overflow:auto}
 .sheet h3{font-size:20px;margin-bottom:10px}
@@ -600,13 +600,30 @@ function svHtml(o){
 function openSv(id){ const o = sheetsOf().find(x => x.id === id); if (!o) return;
   if (!SVID) history.pushState({sv: 1}, ''); SVID = id;
   $('svT').textContent = `${o.recv} · ${o.item}`; $('svB').innerHTML = svHtml(o); $('sv').classList.add('show'); $('svB').scrollTop = 0; document.body.style.overflow = 'hidden'; }
-// 목록의 [인쇄]: 서류를 열어 바로 인쇄 창. 컴퓨터에서는 인쇄가 끝나면 목록으로 돌아옴
-function printSv(id){ openSv(id); if (SVID !== id) return;
-  if (matchMedia('(pointer:fine)').matches) addEventListener('afterprint', () => closeSv(), {once: true});
-  setTimeout(() => { if (SVID === id) print(); }, 150); }
+// [인쇄]: 휴대폰은 사무실 1번 컴퓨터가 프린터로 바로 뽑고, 컴퓨터는 그 컴퓨터의 인쇄 창을 엶
+const isPC = () => matchMedia('(pointer:fine)').matches;
+const PRB = {};      // 인쇄 보내는 중인 주문
+function printSv(id){
+  if (!isPC()) return officePr(id);
+  openSv(id); if (SVID !== id) return;
+  addEventListener('afterprint', () => closeSv(), {once: true}); setTimeout(() => { if (SVID === id) print(); }, 150); }
+async function officePr(id){
+  const o = sheetsOf().find(x => x.id === id); if (!o || PRB[id]) return; PRB[id] = 1;
+  const say = (h, t, cls, btn) => { sheet(`<h3>${h}</h3><div class="st show ${cls}">${t}</div>` + btn); $('sheetIn').onclick = e => { const a = e.target.dataset.a; if (a) closeSheet(); if (a === 'again') officePr(id); if (a === 'here') { openSv(id); setTimeout(() => print(), 200); } }; };
+  const who = `${esc(o.recv)} · ${esc(o.item)}`, OK = '<button class="b send" data-a="ok" style="width:100%;margin-top:14px">확인</button>',
+    BAD = '<div class="row2"><button class="b" data-a="here">이 휴대폰에서 인쇄</button><button class="b send" data-a="again">다시 누르기</button></div>';
+  say('사무실 프린터로 보내는 중', who + '<br>10초쯤 걸립니다', 'wait', '');
+  const fin = (h, t, cls, btn) => { delete PRB[id]; say(h, t, cls, btn); };
+  try { await J.officePrint(id, (s, m) => {
+    if (s === '인쇄중') say('인쇄하는 중', who, 'wait', '');
+    else if (s === '보냄') /보냈습니다/.test(m) ? fin('✓ 인쇄를 보냈습니다', who + '<br>' + esc(m), 'done', OK) : fin('인쇄하지 못했습니다', '1번 컴퓨터의 자비스를 한 번 다시 켜 주세요 (8_자비스_다시켜기)', 'fail', BAD);
+    else if (s === '실패') fin('인쇄하지 못했습니다', esc(m), 'fail', BAD);
+    else if (s === '무응답') fin('1번 컴퓨터가 대답하지 않습니다', '컴퓨터가 켜져 있는지 봐 주세요. 다시 켜지면 30분 안에 누른 것은 저절로 인쇄됩니다', 'fail', BAD); }); }
+  catch (e) { fin('보내지 못했습니다', '인터넷 연결을 확인해 주세요', 'fail', BAD); }
+}
 function closeSv(back){ if (!SVID) return; SVID = null; $('sv').classList.remove('show'); $('svB').innerHTML = ''; document.body.style.overflow = ''; if (!back && history.state && history.state.sv) history.back(); }
 addEventListener('popstate', () => closeSv(true));     // 휴대폰 [뒤로] 단추로 닫기
-$('svX').onclick = () => closeSv(); $('svP').onclick = () => print();
+$('svX').onclick = () => closeSv(); $('svP').onclick = () => isPC() ? print() : officePr(SVID);
 $('svJ').onclick = e => { const b = e.target.closest('button'); if (b) $('sv' + b.dataset.n).scrollIntoView({behavior: 'smooth', block: 'start'}); };
 $('svB').addEventListener('click', e => { if (!e.target.dataset.cp) return; const o = sheetsOf().find(x => x.id === SVID); if (!o) return;
   navigator.clipboard.writeText(`${o.recv}\n${o.tel1}\n${o.zip ? `(${o.zip}) ` : ''}${o.base} ${o.detail}`.trim() + (o.memo ? `\n메모: ${o.memo}` : '')).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다')); });
@@ -635,7 +652,7 @@ function drawPrices(){
 $('pSel').onclick = e => { const b = e.target.closest('button'); if (b) { PSEL = +b.dataset.i; drawPrices(); } };
 
 /* ---------- 문의 답변 ---------- */
-function onQ(q){ pend[q.key] = {status: q.status, msg: q.msg, action: q.action}; if (q.status === '보냄' && q.action === 'send') toast('네이버에 답변을 올렸습니다 ✓');
+function onQ(q){ if (String(q.key).startsWith('print:')) return; pend[q.key] = {status: q.status, msg: q.msg, action: q.action}; if (q.status === '보냄' && q.action === 'send') toast('네이버에 답변을 올렸습니다 ✓');
   if (q.status === '실패') toast('보내기 실패: ' + q.msg, 5000); drawInq(); }
 function stOf(it){ const p = pend[it.key]; if (it.status === 'sent' || (p && p.status === '보냄' && p.action === 'send')) return 'sent';
   if (p && p.status === '대기') return 'wait'; if (p && p.status === '실패') return 'fail';

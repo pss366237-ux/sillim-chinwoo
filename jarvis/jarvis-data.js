@@ -80,6 +80,16 @@ export async function join(code) {
   return { ok: true, msg: '연결됐습니다.' };
 }
 
+/** 휴대폰 [인쇄] → 사무실 1번 PC가 프린터로 바로 뽑음. onStatus('대기'|'인쇄중'|'보냄'|'실패'|'무응답', msg) */
+export async function officePrint(pid, onStatus) {
+  const ref = await addDoc(collection(db, 'jarvisQueue'), { action: 'unskip', key: 'print:' + pid, text: '__PRINT__:' + pid, byUid: uid, byName: me?.name || '',
+    status: '대기', at: serverTimestamp() });
+  let done = false; const end = (s, m) => { if (done) return; done = true; clearTimeout(t); un(); onStatus?.(s, m); };
+  let un = () => {}; const t = setTimeout(() => end('무응답', ''), 90000);
+  un = onSnapshot(doc(db, 'jarvisQueue', ref.id), s => { const d = s.data(); if (!d) return;
+    if (d.status === '보냄' || d.status === '실패') setTimeout(() => end(d.status, d.msg || ''), 0); else onStatus?.(d.status, ''); }, () => {});
+}
+
 export const codeFromLink = () => { const m = location.hash.match(/j=(\d{8})/); return m ? m[1] : null; };
 export const whoami = () => me;
 
