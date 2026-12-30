@@ -92,6 +92,18 @@ export async function officePrint(pid, onStatus) {
     if (d.status === '보냄' || d.status === '실패') setTimeout(() => end(d.status, d.msg || ''), 0); else onStatus?.(d.status, ''); }, () => {});
 }
 
+/** 팩스: {n,name,test} 보내기 또는 {book:[{name,n}]} 고정 번호 저장 → 1번 PC 캐논. onStatus('대기'|'보내는중'|'보냄'|'실패'|'무응답', msg) */
+export async function officeFax(req, onStatus) {
+  const ref = await addDoc(collection(db, 'jarvisQueue'), { action: 'unskip', key: 'fax', text: '__FAX__:' + JSON.stringify(req), byUid: uid, byName: me?.name || '',
+    status: '대기', at: serverTimestamp() });
+  let done = false, busy = false; const end = (s, m) => { if (done) return; done = true; clearTimeout(t); un(); onStatus?.(s, m); };
+  let un = () => {}; let t = setTimeout(() => end('무응답', ''), 90000);
+  un = onSnapshot(doc(db, 'jarvisQueue', ref.id), s => { const d = s.data(); if (!d) return;
+    if (d.status === '보냄' || d.status === '실패') return void setTimeout(() => end(d.status, d.msg || ''), 0);
+    if (d.status === '보내는중' && !busy) { busy = true; clearTimeout(t); t = setTimeout(() => end('무응답', '보내는중'), 180000); }
+    onStatus?.(d.status, ''); }, () => {});
+}
+
 /** 클로드에게 말로 고치기 → 1번 PC. onStatus('대기'|'고치는중'|'보냄'|'실패'|'무응답', msg) */
 export async function editDocs(req, onStatus) {
   const ref = await addDoc(collection(db, 'jarvisQueue'), { action: 'unskip', key: 'edit', text: '__EDIT__:' + JSON.stringify(req), byUid: uid, byName: me?.name || '',
