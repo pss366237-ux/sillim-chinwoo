@@ -114,6 +114,9 @@ export async function editDocs(req, onStatus) {
     if (d.status === '보냄' || d.status === '실패') setTimeout(() => end(d.status, d.msg || ''), 0); else onStatus?.(d.status, ''); }, () => {});
 }
 
+/** 보낸 주문 서류 60일치 {sent:[…]} — 달별 기록을 열 때만 받음 */
+export async function pastSheets() { const s = await getDoc(doc(db, 'jarvisData', 'past')); return s.exists() ? parse(s.data().json) : null; }
+
 /** 그 주문의 서류 2장 그림 {v, files:[{name, jpg(base64)}]} */
 export async function orderFiles(pid) { const s = await getDoc(doc(db, 'jarvisData', 'doc_' + pid)); return s.exists() ? parse(s.data().json) : null; }
 
