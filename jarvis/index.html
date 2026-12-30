@@ -259,7 +259,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 .mo{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid rgba(95,220,255,.08);font-size:18px}.mo b{color:#5cc8ff;font-size:16px}.mo span{color:#fff}.mo span i{font-style:normal;color:var(--amber)}.mo small{display:block;font-size:14px;color:var(--txt2)}.mo em{font-style:normal;font-variant-numeric:tabular-nums}.mo.no{opacity:.5}.mo.no span,.mo.no em{text-decoration:line-through}
 @media (max-width:520px){.mr>button .mn{font-size:18px}.mr>button .mc{font-size:17px}.mr>button .ma{font-size:18px}.mr>button{gap:4px 8px}}
 .shs{margin:18px 0 8px;font-size:16px;color:var(--txt2)}.sho.snt{opacity:.82;border-color:rgba(127,166,184,.4);background:rgba(127,166,184,.07)}
-.btg .bx{display:grid;gap:6px}.btg .bx .bc{min-height:50px;border-color:#5cc8ff;background:#5cc8ff;color:#02121c}.btg .bx.cok .bc{background:#1d8f5e;border-color:#2fd08c;color:#fff}.btg .bx.cok button:first-child{border-color:#2fd08c;background:linear-gradient(90deg,rgba(47,208,140,.34),rgba(47,208,140,.12))}
+.btg .bx{display:grid;gap:6px}.btg .bx .bc{min-height:50px;border-color:#5cc8ff;background:#5cc8ff;color:#02121c}.btg .bx.cok .bc{background:#1d8f5e;border-color:#2fd08c;color:#fff}.btg .bx .bp{min-height:50px;background:var(--amber);color:#1b1000}.btg .bx .bp.pok{background:none;color:var(--amber)}.btg .bx.cok button:first-child{border-color:#2fd08c;background:linear-gradient(90deg,rgba(47,208,140,.34),rgba(47,208,140,.12))}
 .btg button small{display:block;font-size:14px;font-weight:400;color:var(--txt2)}.btg button:disabled{opacity:.4}
 .btn1{font-size:15px;color:#ffd9a0;line-height:1.5;margin-top:10px}
 .sv .bt img{width:100%;display:block;border:1px solid #d3d6de;margin-bottom:14px}.sv .bt p{font-size:16px;line-height:1.55;margin:0 0 12px}
@@ -307,7 +307,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
   .sv .pg{max-width:none;margin:0 0 5mm;break-inside:avoid}.sv .pg.brk{break-before:page}
   .sv td,.sv th{font-size:11pt;padding:1.6mm 2.5mm}.sv .os td,.sv .os th{font-size:9pt}.sv .four td,.sv .four th{font-size:10pt;padding:2.2mm 2.5mm}
   .sv .osw{overflow:visible}.sv .os{min-width:0}
-  .sv .bt p,.sv .bt .tw,.sv .aie{display:none!important}.sv .bt{margin:0!important}.sv .bt img{border:0;margin:0;width:100%;break-after:page;break-inside:avoid}.sv .bt img:last-of-type{break-after:auto}
+  .sv .bt p,.sv .bt .tw,.sv .bt .sms,.sv .aie{display:none!important}.sv .bt{margin:0!important}.sv .bt img{border:0;margin:0;width:100%;break-after:page;break-inside:avoid}.sv .bt img:last-of-type{break-after:auto}
   .sv a{color:#222;text-decoration:none}.sv *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -441,7 +441,7 @@ let showSkipped = false;
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 /* ---------- 새 화면이 올라오면 저절로 바꿈 (3분마다, 창을 다시 볼 때). 서류를 보거나 글을 쓰는 중이면 끝난 뒤에 ---------- */
-const APPV = 'jarvis-v20';     // sw.js 의 VERSION 과 같게
+const APPV = 'jarvis-v21';     // sw.js 의 VERSION 과 같게
 let upChk = false;
 async function checkNew(){ if (upChk) return; upChk = true;
   try { const t = await (await fetch('sw.js?t=' + Date.now(), {cache: 'no-store'})).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1];
@@ -650,23 +650,23 @@ function printSv(id){
   if (!isPC()) return officePr(id);
   openSv(id); if (SVID !== id) return;
   addEventListener('afterprint', () => closeSv(), {once: true}); setTimeout(() => { if (SVID === id) print(); }, 150); }
-async function officePr(id){
-  const o = allOf().find(x => x.id === id); if (!o || PRB[id]) return; PRB[id] = 1;
-  const say = (h, t, cls, btn) => { sheet(`<h3>${h}</h3><div class="st show ${cls}">${t}</div>` + btn); $('sheetIn').onclick = e => { const a = e.target.dataset.a; if (a) closeSheet(); if (a === 'again') officePr(id); if (a === 'here') { openSv(id); setTimeout(() => print(), 200); } }; };
+async function officePr(id, bt){
+  const o = bt ? {recv: '오늘 보낼 것', item: BTN[bt]} : allOf().find(x => x.id === id); if (!o || PRB[id]) return; PRB[id] = 1;
+  const say = (h, t, cls, btn) => { sheet(`<h3>${h}</h3><div class="st show ${cls}">${t}</div>` + btn); $('sheetIn').onclick = e => { const a = e.target.dataset.a; if (a) closeSheet(); if (a === 'again') officePr(id, bt); if (a === 'here') { bt ? openBt(bt) : openSv(id); setTimeout(() => print(), 200); } }; };
   const who = `${esc(o.recv)} · ${esc(o.item)}`, OK = '<button class="b send" data-a="ok" style="width:100%;margin-top:14px">확인</button>',
     BAD = '<div class="row2"><button class="b" data-a="here">이 휴대폰에서 인쇄</button><button class="b send" data-a="again">다시 누르기</button></div>';
   say('사무실 프린터로 보내는 중', who + '<br>10초쯤 걸립니다', 'wait', '');
   const fin = (h, t, cls, btn) => { delete PRB[id]; say(h, t, cls, btn); };
   try { await J.officePrint(id, (s, m) => {
     if (s === '인쇄중') say('인쇄하는 중', who, 'wait', '');
-    else if (s === '보냄') /보냈습니다/.test(m) ? fin('✓ 인쇄를 보냈습니다', who + '<br>' + esc(m), 'done', OK) : fin('인쇄하지 못했습니다', '1번 컴퓨터의 자비스를 한 번 다시 켜 주세요 (8_자비스_다시켜기)', 'fail', BAD);
-    else if (s === '실패') fin('인쇄하지 못했습니다', esc(m), 'fail', BAD);
+    else if (s === '보냄') /보냈습니다/.test(m) ? (bt && okBp(bt), fin('✓ 인쇄를 보냈습니다', who + '<br>' + esc(m), 'done', OK)) : fin('인쇄하지 못했습니다', '1번 컴퓨터의 자비스를 한 번 다시 켜 주세요 (8_자비스_다시켜기)', 'fail', BAD);
+    else if (s === '실패') fin('인쇄하지 못했습니다', bt && /주문번호가 이상/.test(m) ? '1번 컴퓨터의 자비스를 한 번 다시 켜 주세요 (8_자비스_다시켜기)' : esc(m), 'fail', BAD);
     else if (s === '무응답') fin('1번 컴퓨터가 대답하지 않습니다', '컴퓨터가 켜져 있는지 봐 주세요. 다시 켜지면 30분 안에 누른 것은 저절로 인쇄됩니다', 'fail', BAD); }); }
   catch (e) { fin('보내지 못했습니다', '인터넷 연결을 확인해 주세요', 'fail', BAD); }
 }
 function closeSv(back){ if (!SVID) return; SVID = null; $('sv').classList.remove('show'); $('svB').innerHTML = ''; document.body.style.overflow = ''; if (!back && history.state && history.state.sv) history.back(); }
 addEventListener('popstate', () => closeSv(true));     // 휴대폰 [뒤로] 단추로 닫기
-$('svX').onclick = () => closeSv(); $('svP').onclick = () => isPC() ? print() : officePr(SVID);
+$('svX').onclick = () => closeSv(); $('svP').onclick = () => isPC() ? print() : SVID === 'bt' ? printBt(BTK) : officePr(SVID);
 $('svJ').onclick = e => { const b = e.target.closest('button'); if (b) $('sv' + b.dataset.n).scrollIntoView({behavior: 'smooth', block: 'start'}); };
 $('svB').addEventListener('click', e => { if (!e.target.dataset.cp) return; const o = allOf().find(x => x.id === SVID); if (!o) return;
   navigator.clipboard.writeText(`${o.recv}\n${o.tel1}\n${o.zip ? `(${o.zip}) ` : ''}${o.base} ${o.detail}`.trim() + (o.memo ? `\n메모: ${o.memo}` : '')).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다')); });
@@ -756,7 +756,7 @@ const smsTo = () => sheetsOf().filter(o => !((BATCH || {}).smsOff || []).include
 function drawBatch(){
   const b = BATCH || {}, n = b.n || 0; $('btSub').textContent = n ? `오늘 보낼 것 ${n}건` : '오늘 보낼 것';
   if (!n) { $('btBody').innerHTML = '<div class="empty">지금 보낼 주문이 없습니다</div>'; return; }
-  const c = (k, t, s, on) => `<div class="bx${on && isBc(k) ? ' cok' : ''}"><button data-b="${k}"${on ? '' : ' disabled'}>${t}<small>${s}</small></button><button class="bc" data-bc="${k}"${on ? '' : ' disabled'}>${on && isBc(k) ? '복사함 ✓' : '복사'}</button></div>`, m = smsTo().length;
+  const c = (k, t, s, on) => `<div class="bx${on && isBc(k) ? ' cok' : ''}"><button data-b="${k}"${on ? '' : ' disabled'}>${t}<small>${s}</small></button><button class="bc" data-bc="${k}"${on ? '' : ' disabled'}>${on && isBc(k) ? '복사함 ✓' : '복사'}</button><button class="bp${on && isBp(k) ? ' pok' : ''}" data-bp="${k}"${on ? '' : ' disabled'}>${on && isBp(k) ? '인쇄함 ✓' : '인쇄'}</button></div>`, m = smsTo().length;
   $('btBody').innerHTML = `<div class="btg">${c('list', '발송 리스트', n + '건', b.list?.length)}${c('sms', '단체문자', m + '명', m)}${c('stk', '스티커', (n - b.held) + '건', b.stk?.length)}${c('fax', '팩스문서', (n - b.held) + '건', b.fax?.length)}</div>` +
     (b.held ? `<div class="btn1">확인할 것이 있는 주문 ${b.held}건은 스티커와 팩스문서에서 빠져 있습니다. 위 [서류 보기]에서 확인해 주세요.</div>` : '') + (b.cut ? '<div class="btn1">주문이 많아 일부는 1번 컴퓨터의 주문서류 폴더에만 있습니다.</div>' : '');
 }
@@ -766,6 +766,17 @@ const smsText = () => { const L = smsTo(), T = [...new Set(L.map(o => o.tel1.rep
 const btKey = k => { let h = 7; const s = k === 'sms' ? smsText() : btSrc(k).join('|'); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return s.length + '.' + h; };
 let BCD = {}; try { BCD = JSON.parse(localStorage.getItem('jv_bcopied') || '{}'); } catch {}
 const isBc = k => BCD[k] === btKey(k);
+/* 네 가지 [인쇄]: 휴대폰은 1번 PC가 사무실 프린터로 바로, 컴퓨터는 그 컴퓨터의 인쇄 창. 스티커는 용지를 먼저 고름 */
+let BPD = {}; try { BPD = JSON.parse(localStorage.getItem('jv_bprinted') || '{}'); } catch {}
+const isBp = k => BPD[k] === btKey(k), okBp = k => { BPD[k] = btKey(k); localStorage.setItem('jv_bprinted', JSON.stringify(BPD)); drawBatch(); };
+function printBt(k){
+  if (!(k === 'sms' ? smsTo() : btSrc(k)).length) return;
+  if (k !== 'stk') return goBt(k);
+  sheet(`<h3>스티커 인쇄</h3><div class="st show wait">프린터 <b>뒤쪽 용지 칸</b>에 스티커 용지를 넣고 골라 주세요</div><div class="row2"><button class="b send" data-a="0">쓰던 용지<br>(글씨만)</button><button class="b send" data-a="1">새 용지<br>(로고까지)</button></div><button class="b" data-a="x" style="width:100%;margin-top:10px">그만두기</button>`);
+  $('sheetIn').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; closeSheet(); if (b.dataset.a !== 'x') { STKNEW = b.dataset.a === '1'; goBt('stk'); } }; }
+function goBt(k){
+  if (!isPC()) return officePr('bt:' + (k === 'stk' && STKNEW ? 'stkNew' : k), k);
+  openBt(k); addEventListener('afterprint', () => { closeSv(); okBp(k); }, {once: true}); setTimeout(() => { if (SVID === 'bt') print(); }, 400); }
 async function btPng(k){ if (btSrc(k).length === 1) { const s = atob(btSrc(k)[0].split(',')[1]), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], {type: 'image/png'}); }   // 한 장이면 그대로(빠름)
   const I = await Promise.all(btSrc(k).map(async u => { const i = new Image(); i.src = u; await i.decode(); return i; }));
   const c = document.createElement('canvas'), g = 24; c.width = Math.max(...I.map(i => i.width)); c.height = I.reduce((a, i) => a + i.height, 0) + g * (I.length - 1); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
@@ -777,7 +788,7 @@ async function copyBt(k, btn){ if (CCB) { toast('앞의 것을 복사하는 중�
   catch { toast('복사하지 못했습니다. 화면을 한 번 누르고 다시 눌러 주세요', 5000); }
   CCB = false; drawBatch(); $('svC').textContent = BTK && isBc(BTK) ? '복사함 ✓' : '복사'; }
 $('svC').onclick = e => { if (SVID === 'bt') copyBt(BTK, e.target); };
-$('btBody').onclick = e => { if (e.target.dataset.bc) return copyBt(e.target.dataset.bc, e.target); const b = e.target.closest('[data-b]'); if (b && !b.disabled) openBt(b.dataset.b); };
+$('btBody').onclick = e => { if (e.target.dataset.bc) return copyBt(e.target.dataset.bc, e.target); if (e.target.dataset.bp) return printBt(e.target.dataset.bp); const b = e.target.closest('[data-b]'); if (b && !b.disabled) openBt(b.dataset.b); };
 function btHtml(k){
   const b = BATCH, im = a => (a || []).map(x => `<img src="${esc(x)}" alt="">`).join('');
   if (k === 'sms') { const L = smsTo(), T = [...new Set(L.map(o => o.tel1.replace(/[^0-9]/g, '')))];
@@ -803,8 +814,8 @@ $('svB').addEventListener('input', e => { if (e.target.id === 'edT') ED.txt = e.
 $('svB').addEventListener('click', e => { const a = e.target.dataset.ed; if (!a) return; if (a === 'mic') edMic(); else if (a === 'go') { const q = ED.txt.trim(); if (!q) { ED.msg = '무엇을 고칠지 말하거나 적어 주세요'; ED.cls = 'x'; edDraw(); } else edSend({q, kind: BTK}); } else edSend({[a]: 1}); });
 const BTN = {list: '발송 리스트', sms: '단체문자', stk: '스티커', fax: '팩스문서'};
 function openBt(k){ if (k !== BTK || !SVID) { if (!ED.busy) { ED.msg = ''; ED.txt = ''; } } const keep = SVID === 'bt' && k === BTK ? $('svB').scrollTop : 0, foc = document.activeElement && document.activeElement.id === 'edT'; if (!SVID) history.pushState({sv: 1}, ''); SVID = 'bt'; BTK = k; $('svT').textContent = BTN[k]; $('svJ').style.display = 'none';
-  $('svP').style.display = isPC() && k !== 'sms' ? '' : 'none'; $('svC').style.display = ''; $('svC').textContent = isBc(k) ? '복사함 ✓' : '복사';
-  $('svB').innerHTML = `<div class="pg bt">${(k === 'fax' || k === 'stk') && !isPC() ? '<p><b>인쇄는 컴퓨터의 자비스에서 해 주세요.</b></p>' : ''}${edHtml(k)}${btHtml(k)}</div>`; if (foc && $('edT')) { $('edT').focus(); $('edT').setSelectionRange(999, 999); }
+  $('svP').style.display = ''; $('svC').style.display = ''; $('svC').textContent = isBc(k) ? '복사함 ✓' : '복사';
+  $('svB').innerHTML = `<div class="pg bt">${edHtml(k)}${btHtml(k)}</div>`; if (foc && $('edT')) { $('edT').focus(); $('edT').setSelectionRange(999, 999); }
   $('btPage').textContent = `@media print{@page{size:A4 ${k === 'fax' ? 'landscape' : 'portrait'};margin:${k === 'list' ? '12mm' : '0'}}${k === 'list' ? '' : `.sv .bt img{width:${k === 'fax' ? 297 : 210}mm!important;height:${k === 'fax' ? 209.8 : 296.8}mm!important}`}}`;
   $('sv').classList.add('show'); $('svB').scrollTop = keep; document.body.style.overflow = 'hidden'; }
 $('svB').addEventListener('click', e => { const d = e.target.dataset;
