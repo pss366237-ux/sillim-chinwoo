@@ -265,7 +265,7 @@ textarea:not([readonly]){border-color:var(--amber);box-shadow:0 0 0 3px rgba(255
 .dy .mo{grid-template-columns:1fr auto;padding:12px 4px 12px 14px}.dy .mo small b{color:#fff;font-size:17px;font-weight:600}.dy .mo .gs{grid-column:1/-1;display:flex;gap:10px;margin-top:6px}.dy .mo .gs .g{min-height:50px;padding:0 18px;font-size:17px;font-weight:700;border:1px solid var(--amber);background:none;color:var(--amber)}.dy .mo .gs .p{background:var(--amber);color:#1b1000}
 .fxo{display:block;width:100%;min-height:62px;margin-top:12px;border:1px solid var(--cyan);background:linear-gradient(90deg,rgba(95,220,255,.2),rgba(95,220,255,.05));color:#fff;font-size:20px;font-weight:700}
 .fxl{display:grid;gap:10px;margin:12px 0}.fxr{display:grid;grid-template-columns:1fr auto;gap:8px}.fxr .n{min-height:70px;padding:10px 14px;text-align:left;border:1px solid var(--cyan);background:rgba(95,220,255,.1);color:#fff;font-size:20px;font-weight:700;line-height:1.35}.fxr .n:disabled{opacity:.55}.fxr .n small{display:block;font-size:18px;font-weight:400;color:#bfe9f7;font-variant-numeric:tabular-nums}.fxr .n i{font-style:normal;color:var(--green);font-size:15px;margin-left:6px}.fxr .e{min-width:66px;border:1px solid var(--line2);background:none;color:var(--txt);font-size:17px}
-.fxf label{display:block;font-size:16px;color:var(--txt2);margin:12px 0 6px}.fxf input[type=text],.fxf input[type=tel]{width:100%;min-height:58px;padding:0 14px;font-size:21px;color:#fff;background:rgba(95,220,255,.06);border:1px solid var(--line2);box-sizing:border-box}.fxf .ck{display:flex;gap:10px;align-items:center;font-size:18px;color:var(--txt);min-height:52px}.fxf .ck input{width:26px;height:26px}
+.fxf label{display:block;font-size:16px;color:var(--txt2);margin:12px 0 6px}.fxf input[type=text],.fxf input[type=tel]{width:100%;min-height:58px;padding:0 14px;font-size:21px;color:#fff;background:rgba(95,220,255,.06);border:1px solid var(--line2);box-sizing:border-box}.fxf textarea{width:100%;padding:12px 14px;font-size:20px;line-height:1.5;color:#fff;background:rgba(95,220,255,.06);border:1px solid var(--line2);box-sizing:border-box;font-family:inherit}.fxf .ck{display:flex;gap:10px;align-items:center;font-size:18px;color:var(--txt);min-height:52px}.fxf .ck input{width:26px;height:26px}
 .fxg{display:grid;gap:10px;margin-top:12px}.fxg .b{width:100%}.fxe{color:#ffb3bd;font-size:16px;min-height:22px;margin-top:8px}.fxb{font-size:26px;font-weight:700;color:#fff;line-height:1.4;margin:6px 0}
 .btn1{font-size:15px;color:#ffd9a0;line-height:1.5;margin-top:10px}
 .sv .bt img{width:100%;display:block;border:1px solid #d3d6de;margin-bottom:14px}.sv .bt p{font-size:16px;line-height:1.55;margin:0 0 12px}
@@ -447,7 +447,7 @@ let showSkipped = false;
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 /* ---------- 새 화면이 올라오면 저절로 바꿈 (3분마다, 창을 다시 볼 때). 서류를 보거나 글을 쓰는 중이면 끝난 뒤에 ---------- */
-const APPV = 'jarvis-v24';     // sw.js 의 VERSION 과 같게
+const APPV = 'jarvis-v25';     // sw.js 의 VERSION 과 같게
 let upChk = false;
 async function checkNew(){ if (upChk) return; upChk = true;
   try { const t = await (await fetch('sw.js?t=' + Date.now(), {cache: 'no-store'})).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1];
@@ -782,7 +782,7 @@ function drawBatch(){
     (b.held ? `<div class="btn1">확인할 것이 있는 주문 ${b.held}건은 스티커와 팩스문서에서 빠져 있습니다. 위 [서류 보기]에서 확인해 주세요.</div>` : '') + (b.cut ? '<div class="btn1">주문이 많아 일부는 1번 컴퓨터의 주문서류 폴더에만 있습니다.</div>' : '');
 }
 /* [팩스 보내기]: 1번 PC가 캐논 GX7100 팩스로 바로. 고정 번호는 1번 PC에 저장돼 연결된 기기가 다 같이 씀 (2026-12-31) */
-let FXBUSY = false, FXD = {}; try { FXD = JSON.parse(localStorage.getItem('jv_faxed') || '{}'); } catch {}
+let FXM = '', FXBUSY = false, FXD = {}; try { FXD = JSON.parse(localStorage.getItem('jv_faxed') || '{}'); } catch {}
 const fxN = s => String(s || '').replace(/[^0-9]/g, ''), fxOk = n => /^(0\d{7,11}|1\d{7})$/.test(n), fxTo = () => (BATCH || {}).faxTo || [], fxPg = () => btSrc('fax').length;
 const fxT = n => n.length === 8 ? n.replace(/(\d{4})(\d{4})/, '$1-$2') : n.replace(/^(02|0505|0502|0503|0504|0507|\d{3})(\d+)(\d{4})$/, '$1-$2-$3');
 const fxSent = n => FXD[n] && FXD[n] === btKey('fax');
@@ -813,15 +813,16 @@ function fxSave(L){ return new Promise(ok => { sheet('<h3>고정 번호 저장�
   const bad = m => { FXBUSY = false; sheet(`<h3>저장하지 못했습니다</h3><div class="st show fail">${esc(m)}</div><div class="fxg"><button class="b" data-x="x">확인</button></div>`); $('sheetIn').onclick = e => { if (e.target.dataset.x) fxHome(); }; ok(false); };
   J.officeFax({book: L}, (s, m) => { if (s === '보냄') { FXBUSY = false; if (BATCH) BATCH.faxTo = L; toast('저장했습니다'); ok(true); } else if (s === '실패') bad(m); else if (s === '무응답') bad('1번 컴퓨터가 대답하지 않습니다. 켜져 있는지 봐 주세요'); }).catch(() => bad('인터넷 연결을 확인해 주세요')); }); }
 function fxAsk(n, name, test){ const p = test ? 1 : fxPg(), again = !test && fxSent(n), key = btKey('fax');
-  sheet(`<h3>이 번호로 보낼까요?</h3><div class="fxb">${name ? esc(name) + '<br>' : ''}${fxT(n)}</div><div class="st show ${again ? 'wait' : 'done'}">${again ? '이미 이 번호로 보낸 문서입니다. 한 번 더 보냅니다' : test ? '시험 종이 1장' : `팩스문서 ${p}장`}</div><div class="row2"><button class="b" data-x="back">아니요</button><button class="b send" data-x="ok">팩스 보내기</button></div>`);
+  sheet(`<h3>이 번호로 보낼까요?</h3><div class="fxb">${name ? esc(name) + '<br>' : ''}${fxT(n)}</div><div class="st show ${again ? 'wait' : 'done'}">${again ? '이미 이 번호로 보낸 문서입니다. 한 번 더 보냅니다' : test ? '시험 종이 1장' : `팩스문서 ${p}장`}</div>${test ? '' : `<div class="fxf"><label>메모 (금액 등, 안 적어도 됩니다)</label><textarea id="fxo" rows="3" maxlength="300" placeholder="예: 중형 1개 00,000원">${esc(FXM)}</textarea></div>`}<div class="row2"><button class="b" data-x="back">아니요</button><button class="b send" data-x="ok">팩스 보내기</button></div>`);
+  if ($('fxo')) $('fxo').oninput = e => { FXM = e.target.value; };
   $('sheetIn').onclick = e => { const x = e.target.dataset.x; if (x === 'back') fxHome(); if (x === 'ok') { if (!test && btKey('fax') !== key) { toast('그 사이 팩스문서가 바뀌었습니다. 다시 눌러 주세요', 5000); return fxHome(); } fxGo(n, name, test, key); } }; }
-async function fxGo(n, name, test, key){ FXBUSY = true; const who = `${name ? esc(name) + ' · ' : ''}${fxT(n)}`;
+async function fxGo(n, name, test, key){ FXBUSY = true; const memo = test ? '' : FXM.trim(), who = `${name ? esc(name) + ' · ' : ''}${fxT(n)}${memo ? '<br>메모: ' + esc(memo).replace(/\n/g, '<br>') : ''}`;
   const say = (h, t, c, b) => { sheet(`<h3>${h}</h3><div class="st show ${c}">${t}</div>${b ? '<div class="fxg"><button class="b send" data-x="x">확인</button></div>' : ''}`); $('sheetIn').onclick = e => { if (e.target.dataset.x) closeSheet(); }; };
   const fin = (h, t, c) => { FXBUSY = false; say(h, t, c, 1); };
   say('1번 컴퓨터로 보내는 중', who, 'wait');
-  try { await J.officeFax({n, name: name || '', ...(test ? {test: 1} : {})}, (s, m) => {
+  try { await J.officeFax({n, name: name || '', ...(test ? {test: 1} : {}), ...(memo ? {memo} : {})}, (s, m) => {
     if (s === '보내는중') say('캐논에서 팩스 보내는 중', who + '<br>30초쯤 걸립니다', 'wait');
-    else if (s === '보냄') { if (!/팩스/.test(m)) return fin('팩스를 보내지 못했습니다', '1번 컴퓨터의 자비스를 한 번 다시 켜 주세요 (8_자비스_다시켜기)', 'fail'); if (!test) { FXD[n] = key; localStorage.setItem('jv_faxed', JSON.stringify(FXD)); } fin('✓ 팩스를 캐논으로 넘겼습니다', who + '<br>' + esc(m) + '<br>상대가 통화 중이면 캐논이 다시 겁니다', 'done'); }
+    else if (s === '보냄') { if (!/팩스/.test(m)) return fin('팩스를 보내지 못했습니다', '1번 컴퓨터의 자비스를 한 번 다시 켜 주세요 (8_자비스_다시켜기)', 'fail'); if (!test) { FXD[n] = key; localStorage.setItem('jv_faxed', JSON.stringify(FXD)); } if (memo && !/메모/.test(m)) return fin('메모가 빠졌을 수 있습니다', who + '<br>' + esc(m) + '<br>메모는 전화로 알려 주세요', 'fail'); FXM = ''; fin('✓ 팩스를 캐논으로 넘겼습니다', who + '<br>' + esc(m) + '<br>상대가 통화 중이면 캐논이 다시 겁니다', 'done'); }
     else if (s === '실패') fin('확인해 주세요', who + '<br>' + esc(m), 'fail');
     else if (s === '무응답') fin(m ? '끝났는지 모르겠습니다' : '1번 컴퓨터가 대답하지 않습니다', m ? '캐논 화면에서 팩스가 나갔는지 확인해 주세요' : '컴퓨터가 켜져 있는지 봐 주세요. 5분 안에 켜지면 그때 나갑니다', 'fail'); }); }
   catch { fin('보내지 못했습니다', '인터넷 연결을 확인해 주세요', 'fail'); } }
