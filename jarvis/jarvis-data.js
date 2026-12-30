@@ -104,6 +104,14 @@ export async function officeFax(req, onStatus) {
     onStatus?.(d.status, ''); }, () => {});
 }
 
+/** 팩스로 보낼 파일을 조각(3000자 제한)으로 나눠 1번 PC에 넘김 → {file, parts}. 1번 PC가 받으면 내용을 비움 */
+export async function faxParts(body, onStep) {
+  const job = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => (x % 36).toString(36)).join(''), n = Math.ceil(body.length / 2900); let done = 0;
+  if (n > 400) throw new Error('big');
+  for (let i = 0; i < n; i += 10) await Promise.all(Array.from({length: Math.min(10, n - i)}, (_, k) => addDoc(collection(db, 'jarvisQueue'), { action: 'unskip', key: 'faxp', text: `__FXP__:${job}:${i + k}:` + body.slice((i + k) * 2900, (i + k + 1) * 2900), byUid: uid, byName: me?.name || '', status: '대기', at: serverTimestamp() }).then(() => onStep?.(++done, n))));
+  return {file: job, parts: n};
+}
+
 /** 클로드에게 말로 고치기 → 1번 PC. onStatus('대기'|'고치는중'|'보냄'|'실패'|'무응답', msg) */
 export async function editDocs(req, onStatus) {
   const ref = await addDoc(collection(db, 'jarvisQueue'), { action: 'unskip', key: 'edit', text: '__EDIT__:' + JSON.stringify(req), byUid: uid, byName: me?.name || '',
