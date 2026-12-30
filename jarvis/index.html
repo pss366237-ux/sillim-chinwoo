@@ -441,7 +441,7 @@ let showSkipped = false;
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 /* ---------- 새 화면이 올라오면 저절로 바꿈 (3분마다, 창을 다시 볼 때). 서류를 보거나 글을 쓰는 중이면 끝난 뒤에 ---------- */
-const APPV = 'jarvis-v21';     // sw.js 의 VERSION 과 같게
+const APPV = 'jarvis-v22';     // sw.js 의 VERSION 과 같게
 let upChk = false;
 async function checkNew(){ if (upChk) return; upChk = true;
   try { const t = await (await fetch('sw.js?t=' + Date.now(), {cache: 'no-store'})).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1];
@@ -752,7 +752,7 @@ document.querySelectorAll('.kpis .kpi').forEach((k, i) => { if (i < 2) { k.style
 
 /* ---------- 오늘 보낼 것: 발송 리스트·단체문자·스티커·팩스문서 (1번 PC가 그려 올린 그림) ---------- */
 let BATCH = null, BTK = null, STKNEW = false;
-const smsTo = () => sheetsOf().filter(o => !((BATCH || {}).smsOff || []).includes(o.id) && !/^(방묘창|부품)/.test(o.item) && o.tel1);     // 방묘창·부품 손님은 단체문자에서 뺌
+const smsTo = () => sheetsOf().filter(o => !((BATCH || {}).smsOff || []).includes(o.id) && !/^(방묘창|부품|고정)/.test(o.item) && o.tel1);     // 방묘창·부품 손님은 단체문자에서 뺌
 function drawBatch(){
   const b = BATCH || {}, n = b.n || 0; $('btSub').textContent = n ? `오늘 보낼 것 ${n}건` : '오늘 보낼 것';
   if (!n) { $('btBody').innerHTML = '<div class="empty">지금 보낼 주문이 없습니다</div>'; return; }
