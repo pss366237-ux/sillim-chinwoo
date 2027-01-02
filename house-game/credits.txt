@@ -1,0 +1,14 @@
+전원주택 지키기 - 그림 출처
+
+로봇(흰 로봇, 붉은 로봇, 드론 머리)과 연기·불꽃 그림: Juan Linietsky, Fernando Miguel Calabró, Godot TPS Demo, CC BY 3.0, github.com/godotengine/tps-demo. 삼각형 수와 그림 크기를 줄이고 드론 날개를 붙임.
+
+큰 괴물: Unvanquished 팀, Tyrant, CC BY-SA 2.5, github.com/UnvanquishedAssets. 형식을 바꾸고 색을 밝게 함. 바꾼 괴물 파일도 같은 조건(CC BY-SA)으로 나눔.
+
+나무, 풀, 돌: Daniel Greenheck, EZ-Tree, MIT, github.com/dgreenheck/ez-tree.
+
+들판 사진: Greg Zaal, Spruit Sunrise, Poly Haven, CC0.
+
+풀밭 사진과 3D 도구: three.js, MIT, threejs.org.
+
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+CC BY-SA 2.5: https://creativecommons.org/licenses/by-sa/2.5/
